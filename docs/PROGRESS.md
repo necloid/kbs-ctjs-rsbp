@@ -28,7 +28,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T50 | AGENT+APPROVAL | Pilot | MH, G2 | todo | |
 | T51 | AGENT+APPROVAL | Run penuh | MH, T50 | todo | |
 | T52 | HUMAN | Anotasi manual | FY koordinator, semua, T51 | todo | |
-| T60 | AGENT | `eval/evaluate.py` | FY, mulai dari data palsu sejak pekan 14 | todo | |
+| T60 | AGENT | `eval/evaluate.py` | FY, mulai dari data palsu sejak pekan 14 | done | Semua metrik bagian 9 kecuali gold T52 (format anotasi belum ada): `results/metrics.json`, `tables/*.csv` (5), `figures/*.png` (2). `tests/test_evaluate.py`: 3 file hasil palsu dengan nilai dihitung manual. Uji ujung ke ujung (MockBackend, 32 kasus): gold T43 precision 1.0 / recall 18/19; 0 UNSUPPORTED pada 32 referensi. |
 | T61 | AGENT+REVIEW | Analisis kegagalan | FY + semua, T60 | todo | |
 | T62 | HUMAN | Penilaian validitas penjelasan | FY + AD, T51 | todo | |
 | T70 | HUMAN | Laporan 7 bab | FY editor; bab dibagi, bagian 12 | todo | |
@@ -131,4 +131,8 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T43: `chat-03`, `render-01` (jebakan R3) dan `text-01` (metode karangan pada owner tidak lengkap) tidak
   memakai `forbidden_apis`, jadi tetap `task_correct`. DoD T43 menyebut "memakai API terlarang"; tiga file
   ini menyimpang demi cakupan R3/R6'. `event-02` mendapat tambahan `forbidden_apis: EventLib`.
+- T60: "simbol CTJS" = verdict selain reason `java_access`, `unknown_owner`, `external_global`. Task accuracy
+  menganggap kode gagal sintaks salah. McNemar exact (binomial), bukan pendekatan chi-square; bootstrap seed 20251.
+- T60: presisi/recall T52 belum dihitung karena format `data/annotations/sample.jsonl` belum ditetapkan;
+  usul: format sama dengan `data/negative/labels.jsonl` + `config`/`run`.
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
