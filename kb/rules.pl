@@ -2,7 +2,7 @@
 % Antarmuka utama:  verdict(+Usage, -Status, -Reason, -Replacement, -Rule, -Evidence)
 %   Usage    : call(Owner, Member, ArgCount) | trigger(Name) | class_ref(Name)
 %              | chain(Trigger, Modifier) | java_access(Target)
-%              Owner '?' = tidak diketahui; ArgCount '?' = tidak diketahui (mis. akses properti)
+%              Owner '?' = tidak diketahui; ArgCount none = akses properti `N.p`, '?' = tidak diketahui
 %   Status   : verified | unsupported | unresolved
 %   Evidence : list of Fact; sumber tiap Fact diambil lewat source/3
 % Format lengkap: docs/CONTRACTS.md. Spesifikasi aturan: PROJECT.md bagian 6.
@@ -144,7 +144,7 @@ find_member(C, M, Owner, Lo, Hi, Path) :-
             Found),
     keysort(Found, [_-m(Owner, Lo, Hi, Path) | _]).
 
-arg_ok(N, _, _) :- ( var(N) ; N == '?' ), !.
+arg_ok(N, _, _) :- ( var(N) ; N == '?' ; N == none ), !.   % none = akses properti (PROJECT.md 7)
 arg_ok(N, Lo, Hi) :- integer(N), N >= Lo, ( Hi == inf -> true ; N =< Hi ).
 
 % complete_chain(+C, -Ev): C dan semua superkelasnya complete_owner; Ev = fakta complete_owner-nya.

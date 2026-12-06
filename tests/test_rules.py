@@ -56,6 +56,7 @@ CASES = [
     ("call('PlayerMP', getPos, 0)", "verified", "R1", "member_found", "none"),  # 2 langkah extends
     ("call('ChatLib', editChat, 5)", "verified", "R1", "member_found", "none"),  # vararg
     ("call('Item', getName, '?')", "verified", "R1", "member_found", "none"),    # jumlah argumen tak diketahui
+    ("call('Item', getName, none)", "verified", "R1", "member_found", "none"),   # akses properti N.p
     # R3: jumlah argumen
     ("call('Renderer', drawString, 3)", "unsupported", "R3", "arg_count(4-6)", "none"),
     ("call('ChatLib', chat, 0)", "unsupported", "R3", "arg_count(1-1)", "none"),
