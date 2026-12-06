@@ -19,7 +19,45 @@ dicatat sebagai `global/1` agar tidak dianggap karangan; member-nya tidak dicek.
 | `facts/triggers.pl` | `scripts/extract_triggers.py` (T12) | `trigger/2` (38 bawaan + 1 alias deprecated `renderworld`) | 39 |
 | | | `callback_arg/4` (hanya argumen bertipe CTJS yang pasti) | 16 |
 
+| `facts/methods.pl` | `scripts/extract_methods.py` (T11) | owner (61 `class/1` + 9 kelas trigger + 56 kelas bersarang + 5 supertipe) | 131 |
+| | | `method/4` (termasuk 569 akses properti bean, 10 vararg `inf`) | 2257 |
+| | | `extends/2` | 51 |
+| | | `returns/3` (hanya tipe owner CTJS) | 639 |
+| | | `complete_owner/1` (54 dari 61 `class/1`) | 86 |
+
 Semua 61 kelas CTJS punya file `.kt` di `src/main/kotlin/` (dicek saat T10).
+
+## Metode (T11)
+
+Sumber: source Kotlin di `vendor/ctjs`, diparse dengan tree-sitter-kotlin. `api/ctjs.api` milik CTJS
+**tidak** dipakai sebagai sumber: dump terakhir ada di commit `5cfb137`, `apiValidation` sudah dimatikan di
+`build.gradle.kts`, dan 26 file API berubah sesudahnya. Dump hanya dipakai sebagai pembanding
+(`--compare-api`, khusus file yang tidak berubah). Selisih yang tersisa semuanya bisa dijelaskan:
+`toMC` (didapat lewat `extends(C, 'CTWrapper')`), `equals`/`hashCode`/`toString` data class (member
+`Object`, lihat di bawah), dan `unwrap` (bridge sintetis dari method `protected`).
+
+Pemetaan Kotlin → yang terlihat dari JS (detail di docstring `scripts/extract_methods.py`):
+- `object X` (mis. `ChatLib`, `Player`) diekspos lewat `Packages[...]` sebagai kelas Java, jadi hanya member
+  static yang dicatat: `@JvmStatic`, `const val`, `@JvmField`, `INSTANCE`. Di semua object yang diekspos,
+  satu-satunya member publik yang terbuang karena ini adalah `CPS.init()` (override `Initializer`).
+- `class X`: member publik instance + member companion `@JvmStatic` + field `Companion`. `override` tanpa
+  visibilitas eksplisit mengikuti visibilitas induknya (mis. `Trigger.trigger` yang `internal` tidak dicatat).
+- Jumlah argumen: `@JvmOverloads` → `[n - default, n]`; parameter default **tanpa** `@JvmOverloads` tidak
+  opsional dari JS → `[n, n]`; vararg → `[n-1, inf]`; receiver fungsi extension dihitung. Overload digabung
+  (Min terkecil, Max terbesar; celah arity tidak terwakili).
+- Properti `val x` → `getX` 0..0 (+ `setX` 1..1 untuk `var` tanpa `private set`). Setiap getter tanpa argumen
+  `getX`/`isX` juga menghasilkan akses properti `x` (aturan bean Rhino), ditulis `method(C, x, 0, 0)`.
+- Kelas bersarang publik → owner `'Luar.Dalam'` dan member `method(Luar, 'Dalam', 0, 0)` +
+  `returns(Luar, 'Dalam', 'Luar.Dalam')`. Entri enum → member static enum itu; enum juga mendapat
+  `values`, `valueOf`, `getEntries`/`entries` (Kotlin 2.3).
+- Owner di luar `class/1`: kelas trigger, `CTWrapper`, `ITriggerType`,
+  `RootCommand`, `Trigger`, `ClassFilterTrigger`, dan kelas bersarang.
+- `complete_owner` tidak diberikan untuk enum, owner dengan supertipe non-CTJS (`Trigger` : `Comparable`,
+  `Gui` : `UScreen`, `Config` : `Vigilant`, `Toast` : Toast Minecraft, `TextComponent` : `Component`, ...),
+  dan turunannya. Karena itu semua kelas trigger **tidak** complete.
+- Konstruktor (`new X(...)`) tidak dicatat; kontrak belum punya faktanya.
+- Member bawaan JVM `Object` (`toString`, `equals`, `hashCode`, `getClass`/`class`, `wait`, `notify*`) tidak
+  dicatat karena tidak ada di source CTJS (lihat pertanyaan terbuka T11 di `docs/PROGRESS.md`).
 
 ## Trigger (T12)
 
@@ -46,9 +84,10 @@ bash scripts/fetch_ctjs.sh
 python scripts/extract_globals.py          # tulis kb/facts/globals.pl
 python scripts/extract_globals.py --check  # exit 1 jika berkas tidak sesuai source
 python scripts/extract_triggers.py         # tulis kb/facts/triggers.pl (juga mendukung --check)
+python scripts/extract_methods.py          # tulis kb/facts/methods.pl (--check, --compare-api)
 ```
 
-`globals.pl` dan `triggers.pl` adalah berkas hasil generasi; jangan diedit manual.
+`globals.pl`, `triggers.pl`, dan `methods.pl` adalah berkas hasil generasi; jangan diedit manual.
 
 ## Catatan cakupan
 

@@ -9,7 +9,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T01 | HUMAN | Rapat kontrak | semua | todo | |
 | T02 | HUMAN | Konfirmasi model LLM | MH | todo | |
 | T10 | AGENT | Daftar global dan kelas terekspos | MK, T01 | done | 61 `class` + 33 `global` di `kb/facts/globals.pl`, semua ber-`source/3` (baris di `moduleProvidedLibs.js`); skrip `scripts/extract_globals.py`, test `tests/test_extract_globals.py`. Review: kelas non-CTJS (GL11, ArrayList, Keyboard) dicatat sebagai `global`; `console` ikut ditambahkan (baris 243). |
-| T11 | AGENT+REVIEW | Metode, argumen, pewarisan, tipe kembalian | MK, T10 | todo | |
+| T11 | AGENT+REVIEW | Metode, argumen, pewarisan, tipe kembalian | MK, T10 | review | `kb/facts/methods.pl`: 131 owner, 2257 `method/4`, 51 `extends/2`, 639 `returns/3`, 86 `complete_owner/1`, semua ber-`source/3`; skrip `scripts/extract_methods.py` (tree-sitter-kotlin; `api/ctjs.api` basi, hanya pembanding), test `tests/test_extract_methods.py`. Review: pertanyaan terbuka T11 + cek 10 metode acak (DoD) oleh anggota lain. |
 | T12 | AGENT | Trigger dan argumen callback | MK, T10 | done | 39 `trigger/2` (38 + alias `renderworld`) dan 16 `callback_arg/4` di `kb/facts/triggers.pl`, semua ber-`source/3`; skrip `scripts/extract_triggers.py`, test `tests/test_extract_triggers.py`. Review: lihat pertanyaan terbuka T12. |
 | T13 | AGENT+REVIEW | Anotasi MIGRATION.md | MK koordinator; butir dibagi 4 orang, T01 | todo | |
 | T14 | AGENT | Validator KB | MK, T10–T13 | todo | |
@@ -49,4 +49,29 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T12: `callback_arg` memakai indeks 0-based atau `last` (contoh kontrak hanya menunjukkan `last`). Perlu disetujui bila format ini dianggap perubahan kontrak.
 - T12: tipe `'ChatTrigger.Event'` (kelas bersarang, bukan `class/1`) dipakai untuk argumen event `chat`/`actionbar`; T11 perlu `extends('ChatTrigger.Event','CancellableEvent')` dan `message`, dan validator T14 jangan menandainya sebagai tipe tak dikenal.
 - T12: `callback_arg` bersumber dari pemanggil `triggerAll`, bukan KDoc, karena KDoc `Register.kt` tidak sesuai kode (mis. `guirender`). Argumen yang tipenya tidak pasti sengaja tidak ditulis (daftar di `kb/README.md`).
-- Lingkungan: `swipl` belum terpasang; `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
+- T11: asumsi semantik Rhino belum dicek ke source fork `ChatTriggers/rhino@7c7c509668` (tidak ada di
+  `vendor/`): (a) `object` yang diekspos lewat `Packages[...]` hanya memperlihatkan member static; (b) parameter
+  default tanpa `@JvmOverloads` tidak opsional dari JS; (c) getter tanpa argumen `getX`/`isX` (termasuk static)
+  menghasilkan akses properti `x`; (d) kelas bersarang bisa diakses sebagai `Luar.Dalam`. Jika salah satunya
+  keliru, aturan pemetaan di `extract_methods.py` diubah dan berkas di-generate ulang.
+- T11: akses properti `x` dicatat sebagai `method(C, x, 0, 0)` (sesuai PROJECT.md T11), jadi `obj.x()` ikut
+  `VERIFIED`. Perlu disepakati dengan T30 bahwa extractor membedakan akses properti dan pemanggilan.
+- T11: member `java.lang.Object` (`toString`, `equals`, `hashCode`, `getClass`, ...) tidak ada di source CTJS,
+  jadi tidak dicatat. Dengan `complete_owner`, R6 akan memberi `UNSUPPORTED` pada `item.toString()`. Usul: R6
+  (T20) mengecualikan daftar tetap member `Object`. Ini mengubah aturan bagian 6, jadi perlu persetujuan.
+- T11: vararg ditulis `Max = inf` (atom). R3 (T20) perlu menangani `inf`. Kontrak belum menyebut nilai ini.
+- T11: owner yang bukan `class/1` (kelas trigger, `CTWrapper`, `'Luar.Dalam'`) punya `method/4`/`extends/2`.
+  Validator T14 ("`extends/2` menunjuk kelas yang ada") perlu menganggap owner yang punya fakta sebagai kelas yang ada.
+- T11: kontrak tidak membedakan member static dan instance (`Item.getName()` vs `item.getName()` sama-sama
+  owner `Item`). Konstruktor `new X(...)` juga tidak punya fakta.
+- T11: `examples.pl` menduplikasi `method('ChatLib', chat, 1, 1)` dan `method('Renderer', drawString, 4, 6)`
+  dari `methods.pl`, dan `trigger(chat, ...)` di sana bersumber `Register.kt:68`, sedangkan `triggers.pl` memakai 69. Usul:
+  hapus duplikat di `examples.pl` saat T14.
+- T11 (DoD, untuk anggota lain): cocokkan 10 fakta ini ke source. `method('Player', setHeldItemIndex, 1, 1)`
+  Player.kt:283; `method('World', hasPlayer, 1, 1)` World.kt:176; `method('Trigger', compareTo, 1, 1)`
+  Trigger.kt:68; `method('PlayerMP', setNametagName, 1, 1)` PlayerMP.kt:42; `method('Player', getHeldItem, 0, 1)`
+  Player.kt:273; `method('Renderer', drawCircle, 5, 5)` Renderer.kt:482; `method('Scoreboard', setLine, 2, 3)`
+  Scoreboard.kt:118; `method('Renderer', drawString, 4, 6)` Renderer.kt:514; `method('ChatTrigger',
+  setCriteria, 1, 1)` ChatTrigger.kt:76; `method('ChatLib', editChat, 1, inf)` ChatLib.kt:206.
+  Saya (Claude) sudah mengecek 7 yang pertama dan 3 contoh PROJECT.md; tetap perlu dicek manusia.
+- Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (40 `trigger/2`, 16 `callback_arg/4`, 64 `class/1` termasuk `examples.pl`). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
