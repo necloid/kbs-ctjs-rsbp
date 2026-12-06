@@ -23,7 +23,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T34 | AGENT | Pipeline tiga konfigurasi | MH, T21, T30, T33 | review | `src/kbs/pipeline.py` (`run_case`, `node --check`, verdict + `hallucination_type` per attempt, loop perbaikan `llm_kbs`), `src/kbs/context.py` (pemilihan nama + `data/context/<id>.txt`), `src/kbs/run.py` (CLI; backend `deepseek` butuh `--yes`), `prompts/*.txt`. `tests/test_pipeline.py`: G1 tercapai dengan `MockBackend`. G2 menunggu T50 (DeepSeek). |
 | T40 | HUMAN | Uji coba awal ke LLM | FY, — | todo | |
 | T41 | AGENT+REVIEW | 12 kasus pertama | FY, T01 | review | `data/test_cases/{chat_basic,event_handling,trigger_choice}.jsonl` (4 kasus/kategori) + `data/reference/<id>.js`. `sources` diisi otomatis dari `source/3` KB oleh `scripts/check_cases.py --fill`; skrip juga memeriksa referensi (node --check, 0 UNSUPPORTED, task_correct). `src/kbs/apis.py`: notasi + pencocokan (dipakai T60). **Perlu:** `reviewed_by` diisi anggota (masih kosong). |
-| T42 | AGENT+REVIEW | 20 kasus sisanya | FY, T41 sudah di-review | todo | |
+| T42 | AGENT+REVIEW | 20 kasus sisanya | FY, T41 sudah di-review | review | 32 kasus (8 kategori × 4) + 32 solusi referensi. `scripts/check_cases.py`: 0 error; referensi: 154 VERIFIED, 3 UNRESOLVED (`join`/`toFixed`/`size` pada nilai JS/Java, owner `?`), **0 UNSUPPORTED**. Dikerjakan sebelum T41 di-review (mode otomatis); `reviewed_by` semua kasus masih kosong. |
 | T43 | AGENT+REVIEW | Kode jebakan untuk menguji verifier | FY + AD, T42 | todo | |
 | T50 | AGENT+APPROVAL | Pilot | MH, G2 | todo | |
 | T51 | AGENT+APPROVAL | Run penuh | MH, T50 | todo | |
@@ -121,4 +121,9 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T41: kasus `trigger_choice` memakai `interaction.getName() === "AttackBlock"` dsb. (PlayerInteraction.kt:5-11).
   Perlu dicek apakah perbandingan nama ini cara yang lazim, atau `PlayerInteraction.AttackBlock` lebih tepat.
 - T41: `chat-03` tidak punya `forbidden_apis` (jebakannya jumlah argumen `clearChat`, R3, tidak terwakili notasi).
+- T42: `Renderer3d.drawString` sengaja tidak dipakai (Renderer3d.kt:216 berkomentar "TODO: this method is broke");
+  kasus 3D memakai `Renderer3d.drawLine`. `negative-01`/`negative-04` memakai API karangan (`playerDeath`,
+  `Player.getHealth`) yang memang tidak ada di KB; `forbidden_apis`-nya tidak punya source (INFO di check_cases).
+- T42: `World.getAllPlayers()` mengembalikan List Java; `.size()` dipakai di referensi (bukan `.length`). Belum
+  dipastikan perilaku Rhino untuk `.length` pada List; perlu dicek jika LLM memakai `.length`.
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
