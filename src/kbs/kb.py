@@ -121,6 +121,12 @@ class KnowledgeBase:
             "keysort(Xs, [_-T0|_]), format(atom(R), '~w', [T0])")
         return _s(r["R"]) if r else None
 
+    def class_names(self) -> list[str]:
+        return sorted(_s(c) for c in self._all("class(C)", "C"))
+
+    def trigger_names(self) -> list[str]:
+        return sorted(_s(t) for t in self._all("trigger(T, _)", "T"))
+
     # ------------------------------------------------------------ custom trigger
 
     def assert_custom_triggers(self, names: list[str]) -> None:

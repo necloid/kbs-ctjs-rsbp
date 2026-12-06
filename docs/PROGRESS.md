@@ -20,7 +20,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T31 | AGENT | Extractor level 2 | MH, T30 | done | `call` dengan jumlah argumen, akses properti (`arg_count` None), chain (langsung dan lewat variabel), alias `const R = Renderer`, nomor baris per usage. |
 | T32 | AGENT | Extractor level 3 | MH, T31, T21 | done | Scope per fungsi; tipe dari `callback_arg` (indeks atau `last`), `returns/3` (dengan pewarisan, `KnowledgeBase.return_type`), `new X()`, rantai `A.b().c()`; variabel di-assign ulang → `?`. `tests/test_extractor.py`: 19 test termasuk `entity.getPos()` (6.2 contoh 2) ke KB asli. |
 | T33 | AGENT | Backend LLM | MH, T02 | review | `DeepSeekBackend` di `src/kbs/llm.py` (klien `openai`, key hanya dari env, cache `results/_cache/<sha256>.json` berisi request + respons mentah), `extract_code`, `MockBackend` (balasan berurutan). `tests/test_llm.py` dengan klien tiruan. **DoD belum lengkap:** panggilan nyata belum dilakukan (`DEEPSEEK_API_KEY` belum di-set, dan butuh persetujuan biaya); dilakukan bersama T50. |
-| T34 | AGENT | Pipeline tiga konfigurasi | MH, T21, T30, T33 | todo | |
+| T34 | AGENT | Pipeline tiga konfigurasi | MH, T21, T30, T33 | review | `src/kbs/pipeline.py` (`run_case`, `node --check`, verdict + `hallucination_type` per attempt, loop perbaikan `llm_kbs`), `src/kbs/context.py` (pemilihan nama + `data/context/<id>.txt`), `src/kbs/run.py` (CLI; backend `deepseek` butuh `--yes`), `prompts/*.txt`. `tests/test_pipeline.py`: G1 tercapai dengan `MockBackend`. G2 menunggu T50 (DeepSeek). |
 | T40 | HUMAN | Uji coba awal ke LLM | FY, — | todo | |
 | T41 | AGENT+REVIEW | 12 kasus pertama | FY, T01 | todo | |
 | T42 | AGENT+REVIEW | 20 kasus sisanya | FY, T41 sudah di-review | todo | |
@@ -39,7 +39,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 
 | Gerbang | Syarat | Status |
 |---|---|---|
-| G1 | Satu kasus berjalan ujung ke ujung dengan `MockBackend` | todo |
+| G1 | Satu kasus berjalan ujung ke ujung dengan `MockBackend` | done (`tests/test_pipeline.py::test_g1_all_configs_success`, kasus contoh CONTRACTS `event-02`) |
 | G2 | Pilot 3 kasus × 3 konfigurasi dengan LLM asli | todo |
 | G3 | 288 file hasil lengkap | todo |
 | G4 | Tabel & grafik final, draft laporan | todo |
@@ -108,4 +108,12 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T33: kunci cache memuat `tag` (`<case>/<config>/run<n>/attempt<k>`) agar run 1–3 dengan temperature 0 tetap
   dipanggil terpisah (kalau tidak, run 2–3 selalu = run 1 dan metrik konsistensi tidak bermakna). Run ulang
   eksperimen tetap membaca cache. `DEEPSEEK_BASE_URL` dan `LLM_MODEL` perlu dipastikan (T02).
+- T34: tabel sinonim `src/kbs/context.py` (kata Indonesia → kelas/trigger) menentukan isi konteks
+  `llm_context`/`llm_kbs`. Subjektif; perlu di-review sebelum T50, lalu dibekukan bersama prompt.
+- T34: prompt perbaikan dikirim sebagai satu giliran: permintaan awal + kode sebelumnya + daftar masalah
+  (format 10.3). PROJECT.md tidak menetapkan percakapan multi-giliran; ini lebih deterministik untuk cache.
+- T34: `UNRESOLVED_API` hanya dihitung dari verdict `owner_incomplete`/`no_rule_applies`; owner `?`,
+  `java_access`, dan global non-CTJS tidak dihitung (kalau dihitung, hampir semua kasus jadi `UNRESOLVED_API`).
+- T34: `prompts/task.txt` (llm_only = permintaan apa adanya) dan `prompts/context_header.txt`
+  (permintaan + blok konteks) ditambahkan; struktur repo 11 hanya menyebut system/context_header/repair.
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
