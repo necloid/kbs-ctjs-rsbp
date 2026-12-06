@@ -25,7 +25,24 @@ dicatat sebagai `global/1` agar tidak dianggap karangan; member-nya tidak dicek.
 | | | `returns/3` (hanya tipe owner CTJS) | 639 |
 | | | `complete_owner/1` (54 dari 61 `class/1`) | 86 |
 
+| `facts/migration.pl` | `scripts/build_migration.py` (T13, tabel kurasi) | `removed_class/2` | 7 |
+| | | `removed_method/3` | 62 |
+| | | `removed_trigger/2` (31 tanpa pengganti + 5 dengan pengganti) | 36 |
+| `migration_skipped.md` | `scripts/build_migration.py` (T13) | butir *Breaking Changes* yang dilewati, beserta alasan | 109 |
+
 Semua 61 kelas CTJS punya file `.kt` di `src/main/kotlin/` (dicek saat T10).
+
+## Migrasi (T13)
+
+- Setiap butir `- ...` di `docs/MIGRATION.md` baris 54–216 tercatat sebagai fakta atau di `migration_skipped.md`
+  (dicek `build_migration.check`). Baris 81 dan 144 sebagian menjadi fakta, sebagian dilewati.
+- Skrip memastikan simbol yang "dihapus" memang tidak ada lagi di KB T10–T12, dan penggantinya ada. Dua butir
+  bertentangan dengan source sekarang, jadi dilewati: `CancellableEvent` dimuat lagi lewat `loadClass` (baris 92),
+  dan `Renderer.color()` masih ada dengan arti baru (baris 180).
+- Format pengganti: nama method di kelas yang sama, `'Kelas.member'` jika pindah kelas, teks
+  (`'event.message'`, `'Client.currentGui.set'`), atau `none`. Nama trigger ditulis huruf kecil.
+- Owner kelas bersarang mengikuti T11: `Settings.skin.getCape()` → `removed_method('Settings.SkinWrapper', getCape, isCapeEnabled)`
+  (`Settings.skin` punya `returns` ke `'Settings.SkinWrapper'`).
 
 ## Metode (T11)
 
@@ -85,9 +102,11 @@ python scripts/extract_globals.py          # tulis kb/facts/globals.pl
 python scripts/extract_globals.py --check  # exit 1 jika berkas tidak sesuai source
 python scripts/extract_triggers.py         # tulis kb/facts/triggers.pl (juga mendukung --check)
 python scripts/extract_methods.py          # tulis kb/facts/methods.pl (--check, --compare-api)
+python scripts/build_migration.py          # tulis kb/facts/migration.pl + kb/migration_skipped.md (--check)
 ```
 
-`globals.pl`, `triggers.pl`, dan `methods.pl` adalah berkas hasil generasi; jangan diedit manual.
+`globals.pl`, `triggers.pl`, `methods.pl`, `migration.pl`, dan `migration_skipped.md` adalah berkas hasil
+generasi; jangan diedit manual (untuk T13, ubah tabel kurasi di `scripts/build_migration.py`).
 
 ## Catatan cakupan
 

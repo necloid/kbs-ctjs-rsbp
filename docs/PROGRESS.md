@@ -11,7 +11,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T10 | AGENT | Daftar global dan kelas terekspos | MK, T01 | done | 61 `class` + 33 `global` di `kb/facts/globals.pl`, semua ber-`source/3` (baris di `moduleProvidedLibs.js`); skrip `scripts/extract_globals.py`, test `tests/test_extract_globals.py`. Review: kelas non-CTJS (GL11, ArrayList, Keyboard) dicatat sebagai `global`; `console` ikut ditambahkan (baris 243). |
 | T11 | AGENT+REVIEW | Metode, argumen, pewarisan, tipe kembalian | MK, T10 | review | `kb/facts/methods.pl`: 131 owner, 2257 `method/4`, 51 `extends/2`, 639 `returns/3`, 86 `complete_owner/1`, semua ber-`source/3`; skrip `scripts/extract_methods.py` (tree-sitter-kotlin; `api/ctjs.api` basi, hanya pembanding), test `tests/test_extract_methods.py`. Review: pertanyaan terbuka T11 + cek 10 metode acak (DoD) oleh anggota lain. |
 | T12 | AGENT | Trigger dan argumen callback | MK, T10 | done | 39 `trigger/2` (38 + alias `renderworld`) dan 16 `callback_arg/4` di `kb/facts/triggers.pl`, semua ber-`source/3`; skrip `scripts/extract_triggers.py`, test `tests/test_extract_triggers.py`. Review: lihat pertanyaan terbuka T12. |
-| T13 | AGENT+REVIEW | Anotasi MIGRATION.md | MK koordinator; butir dibagi 4 orang, T01 | todo | |
+| T13 | AGENT+REVIEW | Anotasi MIGRATION.md | MK koordinator; butir dibagi 4 orang, T01 | review | `kb/facts/migration.pl`: 7 `removed_class`, 62 `removed_method`, 36 `removed_trigger`, semua ber-`source/3` ke `docs/MIGRATION.md`; 109 butir lain di `kb/migration_skipped.md` beserta alasan. Tabel kurasi `scripts/build_migration.py` mengecek cakupan semua butir, nama lama di baris yang dikutip, dan konsistensi dengan KB T10–T12; test `tests/test_build_migration.py`. Dibuat di atas branch T11 (belum di-merge). Review: pertanyaan terbuka T13; pembagian butir ke 4 orang belum dilakukan. |
 | T14 | AGENT | Validator KB | MK, T10–T13 | todo | |
 | T20 | AGENT | Implementasi aturan R0–R7 | AD, T01; fakta contoh cukup untuk mulai | todo | |
 | T21 | AGENT | Jembatan Python | AD, T20 | todo | |
@@ -74,4 +74,17 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   Scoreboard.kt:118; `method('Renderer', drawString, 4, 6)` Renderer.kt:514; `method('ChatTrigger',
   setCriteria, 1, 1)` ChatTrigger.kt:76; `method('ChatLib', editChat, 1, inf)` ChatLib.kt:206.
   Saya (Claude) sudah mengecek 7 yang pertama dan 3 contoh PROJECT.md; tetap perlu dicek manusia.
+- T13: dua butir bertentangan dengan source sekarang, jadi tidak ditulis sebagai fakta:
+  `CancellableEvent` "dihapus dari global" (baris 92), padahal sekarang di-`loadClass` lagi; dan
+  `Renderer.color()` "diganti `getColor()`" (baris 180), padahal `color()` masih ada dengan arti baru.
+- T13: pemilik `getDrawMode`/`setDrawMode`/`retainTransforms`/`enableAlpha`/`disableAlpha` (baris 188–191)
+  tidak tegas (bagian "`Renderer`/`Tessellator`"), jadi dicatat pada `Renderer`. Pemakaian lewat `Tessellator`
+  sudah tertangkap `removed_class('Tessellator', 'Renderer3d')`. Mohon dikonfirmasi.
+- T13: pengganti `hasControlDown`/`hasAltDown`/`hasShiftDown` (baris 194) berasal dari `Screen` Minecraft,
+  tidak ada di source CTJS. `Gui` tidak `complete_owner`, jadi pemakaiannya jatuh ke `UNRESOLVED`, bukan `UNSUPPORTED`.
+- T13: `Config.modulesFolder` (baris 213) dicatat sebagai `removed_method('Config', modulesFolder, ...)`
+  (akses properti, konvensi T11). Getter `getModulesFolder` tidak disebut di MIGRATION.md, jadi tidak ditulis.
+- T13: butir dengan kata "semua"/"sejumlah" tanpa daftar nama (metode objek `skin` selain `getCape`, metode
+  `Sound` di `World`, metode draw di `Gui`, kelas Trigger lama di global, nilai enum `BlockFace` lama) dilewati
+  karena nama lamanya tidak bisa dipastikan dari source.
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (40 `trigger/2`, 16 `callback_arg/4`, 64 `class/1` termasuk `examples.pl`). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
