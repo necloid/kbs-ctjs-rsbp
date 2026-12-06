@@ -19,7 +19,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T30 | AGENT | Extractor level 1 | MH, T01 | done | `src/kbs/extractor.py` (tree-sitter-javascript) + `src/kbs/js_builtins.py`: trigger, custom trigger, class_ref (dedup per baris), java_access. T30–T32 dikerjakan bersama di branch `t30-extractor`. |
 | T31 | AGENT | Extractor level 2 | MH, T30 | done | `call` dengan jumlah argumen, akses properti (`arg_count` None), chain (langsung dan lewat variabel), alias `const R = Renderer`, nomor baris per usage. |
 | T32 | AGENT | Extractor level 3 | MH, T31, T21 | done | Scope per fungsi; tipe dari `callback_arg` (indeks atau `last`), `returns/3` (dengan pewarisan, `KnowledgeBase.return_type`), `new X()`, rantai `A.b().c()`; variabel di-assign ulang → `?`. `tests/test_extractor.py`: 19 test termasuk `entity.getPos()` (6.2 contoh 2) ke KB asli. |
-| T33 | AGENT | Backend LLM | MH, T02 | todo | |
+| T33 | AGENT | Backend LLM | MH, T02 | review | `DeepSeekBackend` di `src/kbs/llm.py` (klien `openai`, key hanya dari env, cache `results/_cache/<sha256>.json` berisi request + respons mentah), `extract_code`, `MockBackend` (balasan berurutan). `tests/test_llm.py` dengan klien tiruan. **DoD belum lengkap:** panggilan nyata belum dilakukan (`DEEPSEEK_API_KEY` belum di-set, dan butuh persetujuan biaya); dilakukan bersama T50. |
 | T34 | AGENT | Pipeline tiga konfigurasi | MH, T21, T30, T33 | todo | |
 | T40 | HUMAN | Uji coba awal ke LLM | FY, — | todo | |
 | T41 | AGENT+REVIEW | 12 kasus pertama | FY, T01 | todo | |
@@ -105,4 +105,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   member `Object` tanpa mengubah aturan. `register`/`createCustomTrigger` tidak dicatat sebagai class_ref.
 - T32: method CTJS yang mengembalikan tipe non-CTJS (mis. `String`) memberi `?` pada langkah berikutnya
   (`text.includes(...)` → UNRESOLVED). Sesuai spesifikasi, tapi menaikkan jumlah UNRESOLVED.
+- T33: kunci cache memuat `tag` (`<case>/<config>/run<n>/attempt<k>`) agar run 1–3 dengan temperature 0 tetap
+  dipanggil terpisah (kalau tidak, run 2–3 selalu = run 1 dan metrik konsistensi tidak bermakna). Run ulang
+  eksperimen tetap membaca cache. `DEEPSEEK_BASE_URL` dan `LLM_MODEL` perlu dipastikan (T02).
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
