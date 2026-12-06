@@ -24,7 +24,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T40 | HUMAN | Uji coba awal ke LLM | FY, — | todo | |
 | T41 | AGENT+REVIEW | 12 kasus pertama | FY, T01 | review | `data/test_cases/{chat_basic,event_handling,trigger_choice}.jsonl` (4 kasus/kategori) + `data/reference/<id>.js`. `sources` diisi otomatis dari `source/3` KB oleh `scripts/check_cases.py --fill`; skrip juga memeriksa referensi (node --check, 0 UNSUPPORTED, task_correct). `src/kbs/apis.py`: notasi + pencocokan (dipakai T60). **Perlu:** `reviewed_by` diisi anggota (masih kosong). |
 | T42 | AGENT+REVIEW | 20 kasus sisanya | FY, T41 sudah di-review | review | 32 kasus (8 kategori × 4) + 32 solusi referensi. `scripts/check_cases.py`: 0 error; referensi: 154 VERIFIED, 3 UNRESOLVED (`join`/`toFixed`/`size` pada nilai JS/Java, owner `?`), **0 UNSUPPORTED**. Dikerjakan sebelum T41 di-review (mode otomatis); `reviewed_by` semua kasus masih kosong. |
-| T43 | AGENT+REVIEW | Kode jebakan untuk menguji verifier | FY + AD, T42 | todo | |
+| T43 | AGENT+REVIEW | Kode jebakan untuk menguji verifier | FY + AD, T42 | review | 16 file `data/negative/<id>.js` + `labels.jsonl` (68 label: 47 valid, 19 invalid, 2 ignore). Cakupan aturan: R2 kelas/metode/trigger, R3, R4, R5, R6, R6', R7. Hasil awal verifier: 18/19 invalid jadi UNSUPPORTED, 0 false positive pada label valid. **Label ditulis agen, bukan manusia:** perlu diperiksa FY + AD sebelum dipakai sebagai gold. |
 | T50 | AGENT+APPROVAL | Pilot | MH, G2 | todo | |
 | T51 | AGENT+APPROVAL | Run penuh | MH, T50 | todo | |
 | T52 | HUMAN | Anotasi manual | FY koordinator, semua, T51 | todo | |
@@ -126,4 +126,9 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   `Player.getHealth`) yang memang tidak ada di KB; `forbidden_apis`-nya tidak punya source (INFO di check_cases).
 - T42: `World.getAllPlayers()` mengembalikan List Java; `.size()` dipakai di referensi (bukan `.length`). Belum
   dipastikan perilaku Rhino untuk `.length` pada List; perlu dicek jika LLM memakai `.length`.
+- T43: label `ignore` ditambahkan untuk usage dengan owner `?` yang bukan simbol CTJS (mis. `String.includes`);
+  dikecualikan dari presisi/recall. Format `labels.jsonl` belum ditetapkan di CONTRACTS.
+- T43: `chat-03`, `render-01` (jebakan R3) dan `text-01` (metode karangan pada owner tidak lengkap) tidak
+  memakai `forbidden_apis`, jadi tetap `task_correct`. DoD T43 menyebut "memakai API terlarang"; tiga file
+  ini menyimpang demi cakupan R3/R6'. `event-02` mendapat tambahan `forbidden_apis: EventLib`.
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
