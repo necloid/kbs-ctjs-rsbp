@@ -8,8 +8,9 @@ Pemeriksaan:
             forbidden boleh tidak dikenal jika memang karangan: dicatat sebagai INFO); simbol required
             tidak boleh berstatus dihapus; setiap `sources` menunjuk file + baris yang ada di vendor/ctjs.
   referensi data/reference/<id>.js ada, lolos `node --check`, 0 UNSUPPORTED, dan task_correct.
-  negatif   data/negative/<id>.js (jika ada): lolos `node --check`, minimal satu UNSUPPORTED, dan
-            memakai minimal satu forbidden_api.
+  negatif   data/negative/<id>.js (jika ada): lolos `node --check`, punya minimal satu label `invalid` di
+            data/negative/labels.jsonl, dan setiap label cocok 1:1 dengan usage extractor. Ketidakcocokan
+            verifier dengan label (UNRESOLVED untuk label invalid, dll.) hanya INFO: itu yang diukur T60.
 `sources` diisi otomatis dari source/3 fakta KB (yang sudah divalidasi T14 terhadap vendor/ctjs), jadi
 tidak ada nomor baris yang ditulis dari ingatan. Sumber yang ditulis manual dipertahankan jika valid.
 """
@@ -87,6 +88,13 @@ def check(fill: bool = False, cases_dir: Path = CASES_DIR, ref_dir: Path = REF_D
     errors, infos = [], []
     seen: set[str] = set()
     data = load(cases_dir)
+    labels: dict[str, list[dict]] = {}
+    lab_file = neg_dir / "labels.jsonl"
+    if lab_file.exists():
+        for ln in lab_file.read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                g = json.loads(ln)
+                labels.setdefault(g["case_id"], []).append(g)
     for path, cases in data.items():
         for case in cases:
             cid = case.get("id", "?")
@@ -143,10 +151,25 @@ def check(fill: bool = False, cases_dir: Path = CASES_DIR, ref_dir: Path = REF_D
                 if not ok:
                     errors.append(f"{cid}: kode jebakan gagal node --check ({err})")
                 ex, vs = evaluate(code, kb)
-                if not any(v.status is Status.UNSUPPORTED for v in vs):
-                    errors.append(f"{cid}: kode jebakan tanpa UNSUPPORTED")
+                gold = labels.get(cid, [])
+                if not any(g["label"] == "invalid" for g in gold):
+                    errors.append(f"{cid}: kode jebakan tanpa label invalid di labels.jsonl")
+                keys = {(u.line, u.kind, u.owner, u.member): v for u, v in zip(ex.usages, vs)}
+                for g in gold:
+                    k = (g["line"], g["kind"], g["owner"], g["member"])
+                    if k not in keys:
+                        errors.append(f"{cid}: label {k} tidak ditemukan extractor")
+                    elif g["label"] == "invalid" and keys[k].status is not Status.UNSUPPORTED:
+                        infos.append(f"{cid}: verifier {keys[k].status.value} untuk label invalid {k} "
+                                     f"({keys[k].rule} {keys[k].reason})")
+                    elif g["label"] == "valid" and keys[k].status is Status.UNSUPPORTED:
+                        infos.append(f"{cid}: verifier UNSUPPORTED untuk label valid {k}")
+                labeled = {(g["line"], g["kind"], g["owner"], g["member"]) for g in gold}
+                for k in keys:
+                    if k not in labeled:
+                        errors.append(f"{cid}: usage {k} belum dilabel")
                 if task_correct(case, ex.usages, kb):
-                    errors.append(f"{cid}: kode jebakan justru task_correct")
+                    infos.append(f"{cid}: kode jebakan tetap task_correct (jebakan bukan forbidden_api)")
         if fill:
             path.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cases), encoding="utf-8",
                             newline="\n")

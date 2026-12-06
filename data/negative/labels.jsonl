@@ -1,0 +1,68 @@
+{"case_id": "chat-01", "line": 1, "kind": "trigger", "owner": null, "member": "worldload", "label": "valid", "note": ""}
+{"case_id": "chat-01", "line": 2, "kind": "class_ref", "owner": null, "member": "Message", "label": "invalid", "note": "Message dihapus (MIGRATION.md:94)"}
+{"case_id": "chat-01", "line": 2, "kind": "call", "owner": "Message", "member": "chat", "label": "invalid", "note": "owner Message dihapus"}
+{"case_id": "chat-03", "line": 1, "kind": "trigger", "owner": null, "member": "command", "label": "valid", "note": ""}
+{"case_id": "chat-03", "line": 2, "kind": "call", "owner": "ChatLib", "member": "clearChat", "label": "invalid", "note": "clearChat tidak menerima argumen (MIGRATION.md:153)"}
+{"case_id": "chat-03", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "chat-03", "line": 3, "kind": "chain", "owner": "command", "member": "setName", "label": "valid", "note": ""}
+{"case_id": "chat-04", "line": 1, "kind": "trigger", "owner": null, "member": "step", "label": "valid", "note": ""}
+{"case_id": "chat-04", "line": 2, "kind": "call", "owner": "ChatLib", "member": "actionBar", "label": "valid", "note": ""}
+{"case_id": "chat-04", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "chat-04", "line": 3, "kind": "chain", "owner": "step", "member": "setSeconds", "label": "invalid", "note": "modifier karangan; yang ada setDelay/setFps"}
+{"case_id": "control-02", "line": 1, "kind": "trigger", "owner": null, "member": "worldload", "label": "valid", "note": ""}
+{"case_id": "control-02", "line": 2, "kind": "class_ref", "owner": null, "member": "runAfter", "label": "invalid", "note": "global karangan; yang ada setTimeout"}
+{"case_id": "control-02", "line": 3, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "control-02", "line": 3, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "event-01", "line": 1, "kind": "trigger", "owner": null, "member": "chat", "label": "valid", "note": ""}
+{"case_id": "event-01", "line": 2, "kind": "call", "owner": "ChatLib", "member": "getChatMessage", "label": "invalid", "note": "getChatMessage dihapus (MIGRATION.md:154)"}
+{"case_id": "event-01", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "event-01", "line": 2, "kind": "call", "owner": "?", "member": "includes", "label": "ignore", "note": "metode String JS, bukan simbol CTJS"}
+{"case_id": "event-01", "line": 3, "kind": "class_ref", "owner": null, "member": "cancel", "label": "valid", "note": ""}
+{"case_id": "event-02", "line": 1, "kind": "trigger", "owner": null, "member": "chat", "label": "valid", "note": ""}
+{"case_id": "event-02", "line": 2, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "event-02", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "event-02", "line": 2, "kind": "class_ref", "owner": null, "member": "EventLib", "label": "invalid", "note": "EventLib dihapus (MIGRATION.md:81)"}
+{"case_id": "event-02", "line": 2, "kind": "call", "owner": "EventLib", "member": "getMessage", "label": "invalid", "note": "owner EventLib dihapus"}
+{"case_id": "event-02", "line": 2, "kind": "call", "owner": "?", "member": "getUnformattedText", "label": "ignore", "note": "receiver hasil EventLib (kelas dihapus); tipe tak terdefinisi"}
+{"case_id": "event-04", "line": 1, "kind": "trigger", "owner": null, "member": "chat", "label": "valid", "note": ""}
+{"case_id": "event-04", "line": 2, "kind": "call", "owner": "ChatLib", "member": "say", "label": "valid", "note": ""}
+{"case_id": "event-04", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "event-04", "line": 3, "kind": "call", "owner": "ChatLib", "member": "sendActionBar", "label": "invalid", "note": "metode karangan; yang ada actionBar"}
+{"case_id": "event-04", "line": 3, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "event-04", "line": 4, "kind": "chain", "owner": "chat", "member": "setCriteria", "label": "valid", "note": ""}
+{"case_id": "negative-01", "line": 1, "kind": "trigger", "owner": null, "member": "playerdeath", "label": "invalid", "note": "trigger karangan; yang ada entityDeath"}
+{"case_id": "negative-01", "line": 2, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "negative-01", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "player-02", "line": 1, "kind": "trigger", "owner": null, "member": "step", "label": "valid", "note": ""}
+{"case_id": "player-02", "line": 2, "kind": "call", "owner": "Player", "member": "getHealth", "label": "invalid", "note": "tidak ada di Player; yang ada getHP"}
+{"case_id": "player-02", "line": 2, "kind": "class_ref", "owner": null, "member": "Player", "label": "valid", "note": ""}
+{"case_id": "player-02", "line": 3, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "player-02", "line": 3, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "player-02", "line": 5, "kind": "chain", "owner": "step", "member": "setDelay", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 1, "kind": "trigger", "owner": null, "member": "entitydamage", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 2, "kind": "call", "owner": "Entity", "member": "distanceTo", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 2, "kind": "call", "owner": "Player", "member": "getX", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 2, "kind": "call", "owner": "Player", "member": "getY", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 2, "kind": "call", "owner": "Player", "member": "getZ", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 2, "kind": "class_ref", "owner": null, "member": "Player", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 3, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 3, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "player-03", "line": 3, "kind": "call", "owner": "Entity", "member": "getEntityName", "label": "invalid", "note": "tidak ada di Entity; yang ada getName"}
+{"case_id": "render-01", "line": 1, "kind": "trigger", "owner": null, "member": "renderoverlay", "label": "valid", "note": ""}
+{"case_id": "render-01", "line": 2, "kind": "call", "owner": "Renderer", "member": "drawString", "label": "invalid", "note": "drawString butuh ctx: 4-6 argumen (Renderer.kt:514)"}
+{"case_id": "render-01", "line": 2, "kind": "class_ref", "owner": null, "member": "Renderer", "label": "valid", "note": ""}
+{"case_id": "render-03", "line": 1, "kind": "trigger", "owner": null, "member": "renderworld", "label": "valid", "note": ""}
+{"case_id": "render-03", "line": 2, "kind": "class_ref", "owner": null, "member": "Tessellator", "label": "invalid", "note": "Tessellator dihapus, diganti Renderer3d"}
+{"case_id": "render-03", "line": 2, "kind": "call", "owner": "Tessellator", "member": "drawLine", "label": "invalid", "note": "owner Tessellator dihapus"}
+{"case_id": "text-01", "line": 1, "kind": "class_ref", "owner": null, "member": "TextComponent", "label": "valid", "note": ""}
+{"case_id": "text-01", "line": 2, "kind": "call", "owner": "TextComponent", "member": "setClickAction", "label": "invalid", "note": "metode karangan; klik diatur lewat objek {clickEvent}"}
+{"case_id": "text-01", "line": 3, "kind": "call", "owner": "TextComponent", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "trigger-01", "line": 1, "kind": "trigger", "owner": null, "member": "hitblock", "label": "invalid", "note": "hitBlock dihapus (MIGRATION.md:74)"}
+{"case_id": "trigger-01", "line": 2, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "trigger-01", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "trigger-02", "line": 1, "kind": "trigger", "owner": null, "member": "attackentity", "label": "invalid", "note": "attackEntity dihapus (MIGRATION.md:74)"}
+{"case_id": "trigger-02", "line": 2, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "trigger-02", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
+{"case_id": "trigger-04", "line": 1, "kind": "trigger", "owner": null, "member": "guimouserelease", "label": "invalid", "note": "guiMouseRelease dihapus (MIGRATION.md:74)"}
+{"case_id": "trigger-04", "line": 2, "kind": "call", "owner": "ChatLib", "member": "chat", "label": "valid", "note": ""}
+{"case_id": "trigger-04", "line": 2, "kind": "class_ref", "owner": null, "member": "ChatLib", "label": "valid", "note": ""}
