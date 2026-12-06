@@ -103,6 +103,7 @@ python scripts/extract_globals.py --check  # exit 1 jika berkas tidak sesuai sou
 python scripts/extract_triggers.py         # tulis kb/facts/triggers.pl (juga mendukung --check)
 python scripts/extract_methods.py          # tulis kb/facts/methods.pl (--check, --compare-api)
 python scripts/build_migration.py          # tulis kb/facts/migration.pl + kb/migration_skipped.md (--check)
+python scripts/validate_kb.py              # T14: exit 1 jika ada pelanggaran (juga dijalankan di pytest)
 ```
 
 `globals.pl`, `triggers.pl`, `methods.pl`, `migration.pl`, dan `migration_skipped.md` adalah berkas hasil

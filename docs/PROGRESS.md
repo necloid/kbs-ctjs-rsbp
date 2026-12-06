@@ -12,7 +12,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T11 | AGENT+REVIEW | Metode, argumen, pewarisan, tipe kembalian | MK, T10 | review | `kb/facts/methods.pl`: 131 owner, 2257 `method/4`, 51 `extends/2`, 639 `returns/3`, 86 `complete_owner/1`, semua ber-`source/3`; skrip `scripts/extract_methods.py` (tree-sitter-kotlin; `api/ctjs.api` basi, hanya pembanding), test `tests/test_extract_methods.py`. Review: pertanyaan terbuka T11 + cek 10 metode acak (DoD) oleh anggota lain. |
 | T12 | AGENT | Trigger dan argumen callback | MK, T10 | done | 39 `trigger/2` (38 + alias `renderworld`) dan 16 `callback_arg/4` di `kb/facts/triggers.pl`, semua ber-`source/3`; skrip `scripts/extract_triggers.py`, test `tests/test_extract_triggers.py`. Review: lihat pertanyaan terbuka T12. |
 | T13 | AGENT+REVIEW | Anotasi MIGRATION.md | MK koordinator; butir dibagi 4 orang, T01 | review | `kb/facts/migration.pl`: 7 `removed_class`, 62 `removed_method`, 36 `removed_trigger`, semua ber-`source/3` ke `docs/MIGRATION.md`; 109 butir lain di `kb/migration_skipped.md` beserta alasan. Tabel kurasi `scripts/build_migration.py` mengecek cakupan semua butir, nama lama di baris yang dikutip, dan konsistensi dengan KB T10–T12; test `tests/test_build_migration.py`. Dibuat di atas branch T11 (belum di-merge). Review: pertanyaan terbuka T13; pembagian butir ke 4 orang belum dilakukan. |
-| T14 | AGENT | Validator KB | MK, T10–T13 | todo | |
+| T14 | AGENT | Validator KB | MK, T10–T13 | done | `scripts/validate_kb.py` (tanpa Prolog): source/3 dua arah + file/baris valid, fakta ganda, konflik `removed_*`, rujukan `extends`/`trigger`/`returns`/`callback_arg` ke owner yang ada, Min≤Max, `complete_owner` konsisten. 3287 fakta, 0 pelanggaran; test `tests/test_validate_kb.py`. `kb/facts/examples.pl` dihapus (9 duplikat; `trigger(playerinteract, 'Trigger')` di sana salah, yang benar `EventTrigger`). Dikerjakan sebelum T11/T13 di-review (mode otomatis). |
 | T20 | AGENT | Implementasi aturan R0–R7 | AD, T01; fakta contoh cukup untuk mulai | todo | |
 | T21 | AGENT | Jembatan Python | AD, T20 | todo | |
 | T22 | AGENT | Final replacement & jenis halusinasi | AD, T20 | todo | |
@@ -64,9 +64,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   Validator T14 ("`extends/2` menunjuk kelas yang ada") perlu menganggap owner yang punya fakta sebagai kelas yang ada.
 - T11: kontrak tidak membedakan member static dan instance (`Item.getName()` vs `item.getName()` sama-sama
   owner `Item`). Konstruktor `new X(...)` juga tidak punya fakta.
-- T11: `examples.pl` menduplikasi `method('ChatLib', chat, 1, 1)` dan `method('Renderer', drawString, 4, 6)`
-  dari `methods.pl`, dan `trigger(chat, ...)` di sana bersumber `Register.kt:68`, sedangkan `triggers.pl` memakai 69. Usul:
-  hapus duplikat di `examples.pl` saat T14.
+- T11: (selesai di T14) `examples.pl` yang menduplikasi fakta sudah dihapus.
 - T11 (DoD, untuk anggota lain): cocokkan 10 fakta ini ke source. `method('Player', setHeldItemIndex, 1, 1)`
   Player.kt:283; `method('World', hasPlayer, 1, 1)` World.kt:176; `method('Trigger', compareTo, 1, 1)`
   Trigger.kt:68; `method('PlayerMP', setNametagName, 1, 1)` PlayerMP.kt:42; `method('Player', getHeldItem, 0, 1)`
@@ -87,4 +85,4 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T13: butir dengan kata "semua"/"sejumlah" tanpa daftar nama (metode objek `skin` selain `getCape`, metode
   `Sound` di `World`, metode draw di `Gui`, kelas Trigger lama di global, nilai enum `BlockFace` lama) dilewati
   karena nama lamanya tidak bisa dipastikan dari source.
-- Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (40 `trigger/2`, 16 `callback_arg/4`, 64 `class/1` termasuk `examples.pl`). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
+- Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
