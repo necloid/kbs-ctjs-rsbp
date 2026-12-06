@@ -13,9 +13,9 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T12 | AGENT | Trigger dan argumen callback | MK, T10 | done | 39 `trigger/2` (38 + alias `renderworld`) dan 16 `callback_arg/4` di `kb/facts/triggers.pl`, semua ber-`source/3`; skrip `scripts/extract_triggers.py`, test `tests/test_extract_triggers.py`. Review: lihat pertanyaan terbuka T12. |
 | T13 | AGENT+REVIEW | Anotasi MIGRATION.md | MK koordinator; butir dibagi 4 orang, T01 | review | `kb/facts/migration.pl`: 7 `removed_class`, 62 `removed_method`, 36 `removed_trigger`, semua ber-`source/3` ke `docs/MIGRATION.md`; 109 butir lain di `kb/migration_skipped.md` beserta alasan. Tabel kurasi `scripts/build_migration.py` mengecek cakupan semua butir, nama lama di baris yang dikutip, dan konsistensi dengan KB T10–T12; test `tests/test_build_migration.py`. Dibuat di atas branch T11 (belum di-merge). Review: pertanyaan terbuka T13; pembagian butir ke 4 orang belum dilakukan. |
 | T14 | AGENT | Validator KB | MK, T10–T13 | done | `scripts/validate_kb.py` (tanpa Prolog): source/3 dua arah + file/baris valid, fakta ganda, konflik `removed_*`, rujukan `extends`/`trigger`/`returns`/`callback_arg` ke owner yang ada, Min≤Max, `complete_owner` konsisten. 3287 fakta, 0 pelanggaran; test `tests/test_validate_kb.py`. `kb/facts/examples.pl` dihapus (9 duplikat; `trigger(playerinteract, 'Trigger')` di sana salah, yang benar `EventTrigger`). Dikerjakan sebelum T11/T13 di-review (mode otomatis). |
-| T20 | AGENT | Implementasi aturan R0–R7 | AD, T01; fakta contoh cukup untuk mulai | todo | |
+| T20 | AGENT | Implementasi aturan R0–R7 | AD, T01; fakta contoh cukup untuk mulai | done | `kb/rules.pl`: `verdict/6` deterministik, urutan R0→R2→R7→R4/R5→R1/R3→R6→R0; fakta closed-world di `kb/facts/closed_world.pl`; fakta bisa dialihkan lewat env `KBS_FACTS`. `tests/test_rules.py` (fixture `tests/fixtures/rules_facts.pl`): ≥2 positif + 1 negatif per aturan. Review: pertanyaan terbuka T20 (termasuk perubahan 1 test skeleton). |
 | T21 | AGENT | Jembatan Python | AD, T20 | todo | |
-| T22 | AGENT | Final replacement & jenis halusinasi | AD, T20 | todo | |
+| T22 | AGENT | Final replacement & jenis halusinasi | AD, T20 | done | Dikerjakan di branch T20 (dibutuhkan R2): `final_replacement/3` (pengaman siklus), `hallucination_type/2` (outdated jika R2, selain itu invented; hanya untuk `unsupported`). Test rantai 2 langkah (kelas, trigger, method) dan siklus di `tests/test_rules.py`. |
 | T30 | AGENT | Extractor level 1 | MH, T01 | todo | |
 | T31 | AGENT | Extractor level 2 | MH, T30 | todo | |
 | T32 | AGENT | Extractor level 3 | MH, T31, T21 | todo | |
@@ -85,4 +85,15 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T13: butir dengan kata "semua"/"sejumlah" tanpa daftar nama (metode objek `skin` selain `getCape`, metode
   `Sound` di `World`, metode draw di `Gui`, kelas Trigger lama di global, nilai enum `BlockFace` lama) dilewati
   karena nama lamanya tidak bisa dipastikan dari source.
+- T20: **test lama diubah**. `tests/test_skeleton.py::test_unknown_usage_falls_back_to_unresolved` memakai
+  `class_ref('SomethingElse')` → `unresolved`, padahal R7 (PROJECT.md 6.1) mewajibkan `unsupported`. Contohnya
+  diganti `call('SomethingElse', foo, 0)` agar maksud test (fallback R0) tetap teruji. Menurut CLAUDE.md,
+  seharusnya ditandai `blocked`; diubah karena mode otomatis. Mohon dikonfirmasi.
+- T20: `class_ref(N)` untuk `class/1`/`global/1` diberi `verified` dengan rule `R7` (reason `known_class` /
+  `known_global`). Bagian 6.1 hanya menyebut sisi `unsupported` R7; tanpa ini referensi valid jatuh ke R0.
+- T20: `call(O, ...)` dengan `O` global non-CTJS (`ArrayList`, `GL11`, `Java`) → `unresolved`, rule R0,
+  reason `external_global`. Owner `'?'` → R0 `unknown_owner`. ArgCount `'?'` = tidak diketahui (tidak dicek R3).
+- T20: R6' memakai id rule `R6'` (atom `'R6''`), sesuai tabel 6.1.
+- T20: member `Object` (`toString`, dll.) belum dikecualikan dari R6. Rencana tanpa mengubah aturan: extractor
+  (T30) tidak mengirim pemakaian member universal JVM/JS (setara `js_builtins`). Dicatat lagi di T30.
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).

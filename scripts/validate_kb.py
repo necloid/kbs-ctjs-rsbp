@@ -31,6 +31,7 @@ FACTS_DIR = ROOT / "kb" / "facts"
 ARITY = {
     "class": 1, "global": 1, "extends": 2, "method": 4, "returns": 3, "trigger": 2, "callback_arg": 4,
     "removed_class": 2, "removed_method": 3, "removed_trigger": 2, "complete_owner": 1,
+    "closed_world": 1, "custom_trigger_class": 1,
 }
 
 Term = tuple  # (functor, [args]) ; arg = str | Term
