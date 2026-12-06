@@ -10,7 +10,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T02 | HUMAN | Konfirmasi model LLM | MH | todo | |
 | T10 | AGENT | Daftar global dan kelas terekspos | MK, T01 | done | 61 `class` + 33 `global` di `kb/facts/globals.pl`, semua ber-`source/3` (baris di `moduleProvidedLibs.js`); skrip `scripts/extract_globals.py`, test `tests/test_extract_globals.py`. Review: kelas non-CTJS (GL11, ArrayList, Keyboard) dicatat sebagai `global`; `console` ikut ditambahkan (baris 243). |
 | T11 | AGENT+REVIEW | Metode, argumen, pewarisan, tipe kembalian | MK, T10 | todo | |
-| T12 | AGENT | Trigger dan argumen callback | MK, T10 | todo | |
+| T12 | AGENT | Trigger dan argumen callback | MK, T10 | done | 39 `trigger/2` (38 + alias `renderworld`) dan 16 `callback_arg/4` di `kb/facts/triggers.pl`, semua ber-`source/3`; skrip `scripts/extract_triggers.py`, test `tests/test_extract_triggers.py`. Review: lihat pertanyaan terbuka T12. |
 | T13 | AGENT+REVIEW | Anotasi MIGRATION.md | MK koordinator; butir dibagi 4 orang, T01 | todo | |
 | T14 | AGENT | Validator KB | MK, T10–T13 | todo | |
 | T20 | AGENT | Implementasi aturan R0–R7 | AD, T01; fakta contoh cukup untuk mulai | todo | |
@@ -46,4 +46,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 
 ## Pertanyaan terbuka untuk tim
 
-- (kosong)
+- T12: `callback_arg` memakai indeks 0-based atau `last` (contoh kontrak hanya menunjukkan `last`). Perlu disetujui bila format ini dianggap perubahan kontrak.
+- T12: tipe `'ChatTrigger.Event'` (kelas bersarang, bukan `class/1`) dipakai untuk argumen event `chat`/`actionbar`; T11 perlu `extends('ChatTrigger.Event','CancellableEvent')` dan `message`, dan validator T14 jangan menandainya sebagai tipe tak dikenal.
+- T12: `callback_arg` bersumber dari pemanggil `triggerAll`, bukan KDoc, karena KDoc `Register.kt` tidak sesuai kode (mis. `guirender`). Argumen yang tipenya tidak pasti sengaja tidak ditulis (daftar di `kb/README.md`).
+- Lingkungan: `swipl` belum terpasang; `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
