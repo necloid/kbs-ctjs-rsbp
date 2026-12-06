@@ -127,6 +127,34 @@ class KnowledgeBase:
     def trigger_names(self) -> list[str]:
         return sorted(_s(t) for t in self._all("trigger(T, _)", "T"))
 
+    def ancestors(self, owner: str) -> list[str]:
+        """Owner sendiri dan semua superkelasnya di KB."""
+        return self._ancestors(owner)
+
+    def trigger_class_of(self, trigger: str) -> str | None:
+        r = self._one(f"trigger_class({atom(trigger.lower())}, K, _), format(atom(KS), '~w', [K])")
+        return _s(r["KS"]) if r else None
+
+    def api_sources(self, kind: str, owner: str | None, member: str) -> list[tuple[str, int]]:
+        """Sumber (file, baris) dari fakta KB untuk satu simbol notasi kasus uji, terurut.
+
+        kind: trigger | method | name. Simbol yang dihapus memakai fakta removed_*; selain itu fakta
+        trigger/method/class/global. Kosong jika simbol tidak dikenal KB."""
+        if kind == "trigger":
+            t = atom(member.lower())
+            goals = [f"F = removed_trigger({t}, _)", f"F = trigger({t}, _)"]
+        elif kind == "method":
+            o, m = atom(owner), atom(member)
+            goals = [f"F = removed_method({o}, {m}, _)", f"F = method({o}, {m}, _, _)"]
+        else:
+            n = atom(member)
+            goals = [f"F = removed_class({n}, _)", f"F = class({n})", f"F = global({n})"]
+        for g in goals:  # removed_* lebih dulu: untuk simbol usang itulah buktinya
+            rows = self._all(f"{g}, source(F, File, Line)", "[File, Line]")
+            if rows:
+                return sorted({(_s(f), int(ln)) for f, ln in rows}, key=lambda x: (x[0], x[1]))
+        return []
+
     # ------------------------------------------------------------ custom trigger
 
     def assert_custom_triggers(self, names: list[str]) -> None:

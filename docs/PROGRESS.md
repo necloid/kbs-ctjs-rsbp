@@ -22,7 +22,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T33 | AGENT | Backend LLM | MH, T02 | review | `DeepSeekBackend` di `src/kbs/llm.py` (klien `openai`, key hanya dari env, cache `results/_cache/<sha256>.json` berisi request + respons mentah), `extract_code`, `MockBackend` (balasan berurutan). `tests/test_llm.py` dengan klien tiruan. **DoD belum lengkap:** panggilan nyata belum dilakukan (`DEEPSEEK_API_KEY` belum di-set, dan butuh persetujuan biaya); dilakukan bersama T50. |
 | T34 | AGENT | Pipeline tiga konfigurasi | MH, T21, T30, T33 | review | `src/kbs/pipeline.py` (`run_case`, `node --check`, verdict + `hallucination_type` per attempt, loop perbaikan `llm_kbs`), `src/kbs/context.py` (pemilihan nama + `data/context/<id>.txt`), `src/kbs/run.py` (CLI; backend `deepseek` butuh `--yes`), `prompts/*.txt`. `tests/test_pipeline.py`: G1 tercapai dengan `MockBackend`. G2 menunggu T50 (DeepSeek). |
 | T40 | HUMAN | Uji coba awal ke LLM | FY, — | todo | |
-| T41 | AGENT+REVIEW | 12 kasus pertama | FY, T01 | todo | |
+| T41 | AGENT+REVIEW | 12 kasus pertama | FY, T01 | review | `data/test_cases/{chat_basic,event_handling,trigger_choice}.jsonl` (4 kasus/kategori) + `data/reference/<id>.js`. `sources` diisi otomatis dari `source/3` KB oleh `scripts/check_cases.py --fill`; skrip juga memeriksa referensi (node --check, 0 UNSUPPORTED, task_correct). `src/kbs/apis.py`: notasi + pencocokan (dipakai T60). **Perlu:** `reviewed_by` diisi anggota (masih kosong). |
 | T42 | AGENT+REVIEW | 20 kasus sisanya | FY, T41 sudah di-review | todo | |
 | T43 | AGENT+REVIEW | Kode jebakan untuk menguji verifier | FY + AD, T42 | todo | |
 | T50 | AGENT+APPROVAL | Pilot | MH, G2 | todo | |
@@ -116,4 +116,9 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   `java_access`, dan global non-CTJS tidak dihitung (kalau dihitung, hampir semua kasus jadi `UNRESOLVED_API`).
 - T34: `prompts/task.txt` (llm_only = permintaan apa adanya) dan `prompts/context_header.txt`
   (permintaan + blok konteks) ditambahkan; struktur repo 11 hanya menyebut system/context_header/repair.
+- T41: `sources` berisi satu bukti per simbol (deklarasi pertama di KB; untuk simbol usang: baris MIGRATION.md).
+  Contoh di CONTRACTS.md menulis `Register.kt:68` untuk `chat`; KB (dan source) menunjuk baris 69.
+- T41: kasus `trigger_choice` memakai `interaction.getName() === "AttackBlock"` dsb. (PlayerInteraction.kt:5-11).
+  Perlu dicek apakah perbandingan nama ini cara yang lazim, atau `PlayerInteraction.AttackBlock` lebih tepat.
+- T41: `chat-03` tidak punya `forbidden_apis` (jebakannya jumlah argumen `clearChat`, R3, tidak terwakili notasi).
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).
