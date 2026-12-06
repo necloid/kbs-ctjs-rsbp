@@ -15,7 +15,7 @@ def test_verified_verdict_requires_evidence():
 
 def test_unresolved_verdict_without_evidence_is_allowed():
     usage = ApiUsage(kind="call", owner="Java", member="type", arg_count=1)
-    v = Verdict(usage=usage, status=Status.UNRESOLVED, reason="no_rule_applies", rule="R6")
+    v = Verdict(usage=usage, status=Status.UNRESOLVED, reason="no_rule_applies", rule="R0")
     assert v.to_dict()["status"] == "UNRESOLVED"
 
 
