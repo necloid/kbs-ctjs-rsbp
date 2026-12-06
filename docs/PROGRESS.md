@@ -16,9 +16,9 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T20 | AGENT | Implementasi aturan R0–R7 | AD, T01; fakta contoh cukup untuk mulai | done | `kb/rules.pl`: `verdict/6` deterministik, urutan R0→R2→R7→R4/R5→R1/R3→R6→R0; fakta closed-world di `kb/facts/closed_world.pl`; fakta bisa dialihkan lewat env `KBS_FACTS`. `tests/test_rules.py` (fixture `tests/fixtures/rules_facts.pl`): ≥2 positif + 1 negatif per aturan. Review: pertanyaan terbuka T20 (termasuk perubahan 1 test skeleton). |
 | T21 | AGENT | Jembatan Python | AD, T20 | done | `src/kbs/kb.py` dengan pyswip (jalan di Windows, tanpa fallback subprocess): `check`, `check_all`, `hallucination_type`, `assert/retract_custom_triggers`, `context_for` (format 10.2, deterministik). `tests/test_kb.py`: contoh 1–7 bagian 6.2 pada KB asli, termasuk file/baris bukti. Akses properti `N.p` dipetakan ke `call(N, p, none)` (PROJECT.md 7); `rules.pl` menerima `none`. Bukti custom trigger bersumber `<code>` + baris usage. |
 | T22 | AGENT | Final replacement & jenis halusinasi | AD, T20 | done | Dikerjakan di branch T20 (dibutuhkan R2): `final_replacement/3` (pengaman siklus), `hallucination_type/2` (outdated jika R2, selain itu invented; hanya untuk `unsupported`). Test rantai 2 langkah (kelas, trigger, method) dan siklus di `tests/test_rules.py`. |
-| T30 | AGENT | Extractor level 1 | MH, T01 | todo | |
-| T31 | AGENT | Extractor level 2 | MH, T30 | todo | |
-| T32 | AGENT | Extractor level 3 | MH, T31, T21 | todo | |
+| T30 | AGENT | Extractor level 1 | MH, T01 | done | `src/kbs/extractor.py` (tree-sitter-javascript) + `src/kbs/js_builtins.py`: trigger, custom trigger, class_ref (dedup per baris), java_access. T30–T32 dikerjakan bersama di branch `t30-extractor`. |
+| T31 | AGENT | Extractor level 2 | MH, T30 | done | `call` dengan jumlah argumen, akses properti (`arg_count` None), chain (langsung dan lewat variabel), alias `const R = Renderer`, nomor baris per usage. |
+| T32 | AGENT | Extractor level 3 | MH, T31, T21 | done | Scope per fungsi; tipe dari `callback_arg` (indeks atau `last`), `returns/3` (dengan pewarisan, `KnowledgeBase.return_type`), `new X()`, rantai `A.b().c()`; variabel di-assign ulang → `?`. `tests/test_extractor.py`: 19 test termasuk `entity.getPos()` (6.2 contoh 2) ke KB asli. |
 | T33 | AGENT | Backend LLM | MH, T02 | todo | |
 | T34 | AGENT | Pipeline tiga konfigurasi | MH, T21, T30, T33 | todo | |
 | T40 | HUMAN | Uji coba awal ke LLM | FY, — | todo | |
@@ -99,4 +99,10 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T21: `chain` memakai `ApiUsage.owner` = nama trigger dan `member` = modifier (kontrak belum menyebut field mana).
 - T21: `context_for` mencantumkan semua member owner (tanpa duplikat akses properti bean). Untuk kelas besar
   (mis. `Renderer`) teksnya panjang; nama yang dipilih per kasus menentukan ukuran konteks (T34).
+- T30–T32: receiver yang jelas bukan objek CTJS (literal, builtin JS, objek Java, fungsi/kelas buatan
+  pengguna) tidak menghasilkan usage; receiver tak diketahui → owner `?` (UNRESOLVED). Member universal
+  (`toString`, `equals`, ...; `js_builtins.UNIVERSAL_MEMBERS`) tidak dicatat; ini juga menutup masalah R6 pada
+  member `Object` tanpa mengubah aturan. `register`/`createCustomTrigger` tidak dicatat sebagai class_ref.
+- T32: method CTJS yang mengembalikan tipe non-CTJS (mis. `String`) memberi `?` pada langkah berikutnya
+  (`text.includes(...)` → UNRESOLVED). Sesuai spesifikasi, tapi menaikkan jumlah UNRESOLVED.
 - Lingkungan: `swipl` 11.1.1 sudah terpasang; `kb/rules.pl` + semua `kb/facts/*.pl` termuat tanpa error (`examples.pl` dihapus di T14). `pyswip` terpasang dan bisa query (Python 3.14). `scripts/fetch_ctjs.sh` memakai `python3` yang tidak ada di Windows ini (diganti `python` secara manual).

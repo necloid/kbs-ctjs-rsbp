@@ -103,6 +103,24 @@ class KnowledgeBase:
         r = self._one(f"hallucination_type({usage_term(usage)}, T)")
         return _s(r["T"]) if r else None
 
+    # ------------------------------------------------------------ oracle tipe (extractor level 3)
+
+    def callback_types(self, trigger: str) -> dict:
+        """{indeks (int) atau 'last': tipe} dari callback_arg/4 untuk trigger (huruf kecil)."""
+        rows = self._all(f"callback_arg({atom(trigger.lower())}, I, _, T)", "[I, T]")
+        out: dict = {}
+        for i, t in rows:
+            i = _s(i)
+            out[int(i) if i.lstrip("-").isdigit() else i] = _s(t)
+        return out
+
+    def return_type(self, owner: str, member: str) -> str | None:
+        """Tipe kembalian member (returns/3), dicari di owner lalu superkelasnya (terdekat dulu)."""
+        r = self._one(
+            f"findall(L-T, (ancestor({atom(owner)}, A, P), returns(A, {atom(member)}, T), length(P, L)), Xs), "
+            "keysort(Xs, [_-T0|_]), format(atom(R), '~w', [T0])")
+        return _s(r["R"]) if r else None
+
     # ------------------------------------------------------------ custom trigger
 
     def assert_custom_triggers(self, names: list[str]) -> None:
