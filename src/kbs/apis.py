@@ -92,6 +92,6 @@ def api_used(api: str, usages: list[ApiUsage], kb=None) -> bool:
 
 
 def task_correct(case: dict, usages: list[ApiUsage], kb=None) -> bool:
-    """Semua required_apis terpenuhi dan tidak ada forbidden_apis (PROJECT.md 9, task accuracy)."""
+    """Semua required_apis terpenuhi dan tidak ada forbidden_apis (rencana proyek bagian 9, task accuracy)."""
     return all(api_used(a, usages, kb) for a in case.get("required_apis", [])) and \
         not any(api_used(a, usages, kb) for a in case.get("forbidden_apis", []))

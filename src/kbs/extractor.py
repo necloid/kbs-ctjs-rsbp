@@ -1,4 +1,4 @@
-"""Kode JavaScript -> daftar ApiUsage (PROJECT.md bagian 7; T30-T32).
+"""Kode JavaScript -> daftar ApiUsage (rencana proyek bagian 7; T30-T32).
 
 Cakupan bertahap (lihat docs/CONTRACTS.md, field `level`):
   Level 1: register("x", ...), createCustomTrigger("x"), identifier global tak terdeklarasi (class_ref),

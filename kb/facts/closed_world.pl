@@ -1,5 +1,5 @@
 % Fakta closed-world untuk R4 dan R7 (T20). Ditulis manual; setiap baris dicek ke vendor/ctjs.
-% Alasan sahnya closed world: PROJECT.md bagian 6.1.
+% Alasan sahnya closed world: rencana proyek bagian 6.1.
 
 % R4: register(name) me-lowercase nama, mencari di trigger bawaan lalu custom trigger, selain itu
 % melempar NoSuchMethodException (Register.kt 28-37). Sumber menunjuk awal fungsi register.

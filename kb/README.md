@@ -81,7 +81,7 @@ Pemetaan Kotlin → yang terlihat dari JS (detail di docstring `scripts/extract_
 - Nama trigger = nama fungsi `registerXxx` dalam huruf kecil (sama dengan `methodMap` di `Register.kt:7-11`),
   mis. `registerDrawBlockHighlight` → `drawblockhighlight`. `renderworld` adalah alias deprecated
   (`Register.kt:244`) ke `prerenderworld`; tetap valid saat runtime, jadi dicatat.
-- PROJECT.md menyebut 38 trigger bawaan: cocok (39 fungsi dikurangi alias).
+- Rencana proyek menyebut 38 trigger bawaan: cocok (39 fungsi dikurangi alias).
 - Kelas trigger (`ChatTrigger`, `RegularTrigger`, `EventTrigger`, ...) tidak diekspos sebagai global; faktanya
   `method/4` dan `extends/2` untuk kelas-kelas ini (dan `CancellableEvent`, `ChatTrigger.Event`) dikerjakan T11,
   dibutuhkan R5. Modifier di KDoc "Available modifications" sudah dicek ada sebagai `fun` di kelasnya

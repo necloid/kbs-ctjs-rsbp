@@ -92,6 +92,6 @@ class DeepSeekBackend:
 
 
 def extract_code(response: str) -> str:
-    """Blok ```js pertama; jika tidak ada, seluruh respons (PROJECT.md T33)."""
+    """Blok ```js pertama; jika tidak ada, seluruh respons (rencana proyek, T33)."""
     m = _CODE_BLOCK.search(response)
     return m.group(1) if m else response

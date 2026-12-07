@@ -22,7 +22,7 @@ def ev(v):
     return [(e.fact, e.file, e.line) for e in v.evidence]
 
 
-# --- 5 contoh pertama PROJECT.md 6.2 (DoD), ditambah contoh 6 dan 7
+# --- 5 contoh pertama rencana proyek bagian 6.2 (DoD), ditambah contoh 6 dan 7
 
 def test_example1_tessellator_removed(kb):
     v = kb.check(ApiUsage(kind="class_ref", member="Tessellator", line=3))

@@ -4,7 +4,7 @@
     python -m kbs.run --config all --cases data/test_cases --runs 1 --ids event-01,render-02 --backend deepseek --yes
 
 Backend `deepseek` memanggil API berbayar: tanpa `--yes` CLI hanya mencetak estimasi jumlah panggilan
-(CLAUDE.md: tugas AGENT+APPROVAL). Hasil yang sudah ada dilewati kecuali `--force` (bisa dilanjutkan).
+(tugas AGENT+APPROVAL butuh persetujuan biaya). Hasil yang sudah ada dilewati kecuali `--force` (bisa dilanjutkan).
 """
 
 from __future__ import annotations

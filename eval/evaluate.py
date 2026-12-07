@@ -1,4 +1,4 @@
-"""Menghitung metrik PROJECT.md bagian 9 dari results/ + data/ (T60).
+"""Menghitung metrik rencana proyek bagian 9 dari results/ + data/ (T60).
 
     python eval/evaluate.py                       # results/ -> results/metrics.json, tables/, figures/
     python eval/evaluate.py --results X --no-kb   # tanpa Prolog: lewati metrik yang butuh verifier

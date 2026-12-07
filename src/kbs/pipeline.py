@@ -74,7 +74,7 @@ def _symbol(v: Verdict) -> str:
 
 
 def format_issue(v: Verdict) -> str:
-    """Satu baris masalah untuk prompt perbaikan (format PROJECT.md 10.3)."""
+    """Satu baris masalah untuk prompt perbaikan (format rencana proyek bagian 10.3)."""
     sym = _symbol(v)
     src = _src(v.evidence[0]) if v.evidence else "KB"
     where = f"line {v.usage.line}" if v.usage.line else "line ?"

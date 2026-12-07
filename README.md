@@ -11,7 +11,7 @@ Studi kasus: ChatTriggers (CTJS) 3.x, framework scripting JavaScript yang baru d
 dari versi 2 ke versi 3. Sumber pengetahuan: repositori [Synnerz/ctjs](https://github.com/Synnerz/ctjs)
 pada commit yang dibekukan di `src/kbs/config.py`.
 
-Rencana eksekusi lengkap (tugas, aturan, metrik, timeline): [PROJECT.md](PROJECT.md). Proyek ini dikerjakan bersama Claude Code; aturan agen di [CLAUDE.md](CLAUDE.md), status tugas di [docs/PROGRESS.md](docs/PROGRESS.md).
+Rencana eksekusi lengkap (tugas, aturan, metrik, timeline) dibagikan terpisah di luar repo. Status tugas ada di [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Alur sistem
 

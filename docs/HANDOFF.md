@@ -1,22 +1,21 @@
 # Handoff — status per 2026-12-07
 
-Ringkasan sesi kerja Claude Code (mode otomatis) untuk anggota tim. Detail per tugas ada di
-`docs/PROGRESS.md`, termasuk daftar **Pertanyaan terbuka untuk tim**. Rencana: `PROJECT.md`. Format data: `docs/CONTRACTS.md`.
+Ringkasan status proyek untuk anggota tim. Detail per tugas ada di
+`docs/PROGRESS.md`, termasuk daftar **Pertanyaan terbuka untuk tim**. Rencana proyek dibagikan terpisah di luar repo. Format data: `docs/CONTRACTS.md`.
 
 ## 1. Keadaan repo
 
-- **Branch lokal belum di-push dan belum di-merge.** `main` dan `origin/main` masih di skeleton `c3e3ed8`.
+- **Belum di-merge ke `main`.** `main` masih di skeleton `8bc50c4`.
   Semua pekerjaan ada di satu rantai branch bertumpuk: setiap branch `t<ID>-<slug>` dibuat di atas branch sebelumnya.
   Branch paling ujung, `t60-evaluate`, sudah berisi semuanya:
 
   ```
-  c3e3ed8 skeleton → t10 → t12 → t11 → t13 → t14 → chore(CLAUDE.md) → t20(+T22) → t21
+  8bc50c4 skeleton → t10 → t12 → t11 → t13 → t14 → chore → t20(+T22) → t21
           → t30(T30–T32) → t33 → t34 → t41 → t42 → t43 → t60 → (handoff ini)
   ```
   Saran: review lalu merge `t60-evaluate` ke `main` sekaligus. Merge per branch tidak perlu, karena urutannya sudah linear.
 - **Test:** `python -m pytest -q` menghasilkan **165 passed**. Butuh `swipl` dan `node` di PATH.
 - **Pemeriksaan kasus:** `python scripts/check_cases.py` menghasilkan 32 kasus dengan 0 error.
-- **Perubahan yang belum di-commit:** `scripts/fetch_ctjs.sh` (hanya mode file 755→644, perubahan lokal). Sengaja tidak disentuh.
 
 ## 2. Yang sudah dibuat
 
@@ -95,9 +94,9 @@ Hasil uji ujung ke ujung dengan `MockBackend` (bukan data eksperimen):
   - Bootstrap memakai seed 20251.
   - `llm_kbs@first` = hasil sebelum perbaikan.
 
-## 6. Aturan kerja (dari CLAUDE.md)
+## 6. Aturan kerja
 
 - Fakta API tidak boleh ditulis dari ingatan; selalu dengan `source/3` ke `vendor/ctjs`.
 - Kurang bukti → `UNRESOLVED`, bukan `UNSUPPORTED`.
-- Jangan mengubah `docs/CONTRACTS.md` / PROJECT.md §6 tanpa persetujuan tim.
+- Jangan mengubah `docs/CONTRACTS.md` / daftar aturan (rencana proyek §6) tanpa persetujuan tim.
 - Kode hasil LLM hanya di-`node --check`, tidak pernah dijalankan.

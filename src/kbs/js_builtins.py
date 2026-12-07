@@ -1,4 +1,4 @@
-"""Identifier bawaan JavaScript/Rhino yang bukan API CTJS (PROJECT.md bagian 7).
+"""Identifier bawaan JavaScript/Rhino yang bukan API CTJS (rencana proyek bagian 7).
 
 Identifier di sini tidak menghasilkan `class_ref`, dan akses member padanya tidak menghasilkan `call`.
 Global CTJS (register, print, setTimeout, ...) TIDAK ada di sini: itu fakta global/1 di KB.
@@ -21,7 +21,7 @@ console require module exports
 importPackage importClass JavaImporter JavaAdapter Continuation Iterator StopIteration XML XMLList Namespace QName
 """.split())
 
-# Akar paket Java di Rhino: akses lewat ini adalah java_access (PROJECT.md 7), bukan API CTJS.
+# Akar paket Java di Rhino: akses lewat ini adalah java_access (rencana proyek bagian 7), bukan API CTJS.
 JAVA_ROOTS = frozenset({"Packages", "java", "javax", "net", "com", "org", "edu", "jdk", "sun"})
 
 JS_BUILTINS = ECMASCRIPT_GLOBALS | HOST_GLOBALS

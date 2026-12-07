@@ -1,7 +1,7 @@
 # Progress
 
 Status: `todo` | `in_progress` | `review` (menunggu review manusia) | `blocked` | `done`.
-Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
+Diupdate oleh anggota tim di akhir setiap tugas.
 
 | ID | Label | Tugas | Pemilik, dependensi | Status | Catatan |
 |---|---|---|---|---|---|
@@ -14,7 +14,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 | T13 | AGENT+REVIEW | Anotasi MIGRATION.md | MK koordinator; butir dibagi 4 orang, T01 | review | `kb/facts/migration.pl`: 7 `removed_class`, 62 `removed_method`, 36 `removed_trigger`, semua ber-`source/3` ke `docs/MIGRATION.md`; 109 butir lain di `kb/migration_skipped.md` beserta alasan. Tabel kurasi `scripts/build_migration.py` mengecek cakupan semua butir, nama lama di baris yang dikutip, dan konsistensi dengan KB T10–T12; test `tests/test_build_migration.py`. Dibuat di atas branch T11 (belum di-merge). Review: pertanyaan terbuka T13; pembagian butir ke 4 orang belum dilakukan. |
 | T14 | AGENT | Validator KB | MK, T10–T13 | done | `scripts/validate_kb.py` (tanpa Prolog): source/3 dua arah + file/baris valid, fakta ganda, konflik `removed_*`, rujukan `extends`/`trigger`/`returns`/`callback_arg` ke owner yang ada, Min≤Max, `complete_owner` konsisten. 3287 fakta, 0 pelanggaran; test `tests/test_validate_kb.py`. `kb/facts/examples.pl` dihapus (9 duplikat; `trigger(playerinteract, 'Trigger')` di sana salah, yang benar `EventTrigger`). Dikerjakan sebelum T11/T13 di-review (mode otomatis). |
 | T20 | AGENT | Implementasi aturan R0–R7 | AD, T01; fakta contoh cukup untuk mulai | done | `kb/rules.pl`: `verdict/6` deterministik, urutan R0→R2→R7→R4/R5→R1/R3→R6→R0; fakta closed-world di `kb/facts/closed_world.pl`; fakta bisa dialihkan lewat env `KBS_FACTS`. `tests/test_rules.py` (fixture `tests/fixtures/rules_facts.pl`): ≥2 positif + 1 negatif per aturan. Review: pertanyaan terbuka T20 (termasuk perubahan 1 test skeleton). |
-| T21 | AGENT | Jembatan Python | AD, T20 | done | `src/kbs/kb.py` dengan pyswip (jalan di Windows, tanpa fallback subprocess): `check`, `check_all`, `hallucination_type`, `assert/retract_custom_triggers`, `context_for` (format 10.2, deterministik). `tests/test_kb.py`: contoh 1–7 bagian 6.2 pada KB asli, termasuk file/baris bukti. Akses properti `N.p` dipetakan ke `call(N, p, none)` (PROJECT.md 7); `rules.pl` menerima `none`. Bukti custom trigger bersumber `<code>` + baris usage. |
+| T21 | AGENT | Jembatan Python | AD, T20 | done | `src/kbs/kb.py` dengan pyswip (jalan di Windows, tanpa fallback subprocess): `check`, `check_all`, `hallucination_type`, `assert/retract_custom_triggers`, `context_for` (format 10.2, deterministik). `tests/test_kb.py`: contoh 1–7 bagian 6.2 pada KB asli, termasuk file/baris bukti. Akses properti `N.p` dipetakan ke `call(N, p, none)` (rencana proyek bagian 7); `rules.pl` menerima `none`. Bukti custom trigger bersumber `<code>` + baris usage. |
 | T22 | AGENT | Final replacement & jenis halusinasi | AD, T20 | done | Dikerjakan di branch T20 (dibutuhkan R2): `final_replacement/3` (pengaman siklus), `hallucination_type/2` (outdated jika R2, selain itu invented; hanya untuk `unsupported`). Test rantai 2 langkah (kelas, trigger, method) dan siklus di `tests/test_rules.py`. |
 | T30 | AGENT | Extractor level 1 | MH, T01 | done | `src/kbs/extractor.py` (tree-sitter-javascript) + `src/kbs/js_builtins.py`: trigger, custom trigger, class_ref (dedup per baris), java_access. T30–T32 dikerjakan bersama di branch `t30-extractor`. |
 | T31 | AGENT | Extractor level 2 | MH, T30 | done | `call` dengan jumlah argumen, akses properti (`arg_count` None), chain (langsung dan lewat variabel), alias `const R = Renderer`, nomor baris per usage. |
@@ -54,7 +54,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   default tanpa `@JvmOverloads` tidak opsional dari JS; (c) getter tanpa argumen `getX`/`isX` (termasuk static)
   menghasilkan akses properti `x`; (d) kelas bersarang bisa diakses sebagai `Luar.Dalam`. Jika salah satunya
   keliru, aturan pemetaan di `extract_methods.py` diubah dan berkas di-generate ulang.
-- T11: akses properti `x` dicatat sebagai `method(C, x, 0, 0)` (sesuai PROJECT.md T11), jadi `obj.x()` ikut
+- T11: akses properti `x` dicatat sebagai `method(C, x, 0, 0)` (sesuai rencana proyek, T11), jadi `obj.x()` ikut
   `VERIFIED`. Perlu disepakati dengan T30 bahwa extractor membedakan akses properti dan pemanggilan.
 - T11: member `java.lang.Object` (`toString`, `equals`, `hashCode`, `getClass`, ...) tidak ada di source CTJS,
   jadi tidak dicatat. Dengan `complete_owner`, R6 akan memberi `UNSUPPORTED` pada `item.toString()`. Usul: R6
@@ -71,7 +71,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   Player.kt:273; `method('Renderer', drawCircle, 5, 5)` Renderer.kt:482; `method('Scoreboard', setLine, 2, 3)`
   Scoreboard.kt:118; `method('Renderer', drawString, 4, 6)` Renderer.kt:514; `method('ChatTrigger',
   setCriteria, 1, 1)` ChatTrigger.kt:76; `method('ChatLib', editChat, 1, inf)` ChatLib.kt:206.
-  Saya (Claude) sudah mengecek 7 yang pertama dan 3 contoh PROJECT.md; tetap perlu dicek manusia.
+  7 yang pertama dan 3 contoh di rencana proyek sudah dicek sekali; tetap perlu dicek anggota lain.
 - T13: dua butir bertentangan dengan source sekarang, jadi tidak ditulis sebagai fakta:
   `CancellableEvent` "dihapus dari global" (baris 92), padahal sekarang di-`loadClass` lagi; dan
   `Renderer.color()` "diganti `getColor()`" (baris 180), padahal `color()` masih ada dengan arti baru.
@@ -86,8 +86,8 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
   `Sound` di `World`, metode draw di `Gui`, kelas Trigger lama di global, nilai enum `BlockFace` lama) dilewati
   karena nama lamanya tidak bisa dipastikan dari source.
 - T20: **test lama diubah**. `tests/test_skeleton.py::test_unknown_usage_falls_back_to_unresolved` memakai
-  `class_ref('SomethingElse')` → `unresolved`, padahal R7 (PROJECT.md 6.1) mewajibkan `unsupported`. Contohnya
-  diganti `call('SomethingElse', foo, 0)` agar maksud test (fallback R0) tetap teruji. Menurut CLAUDE.md,
+  `class_ref('SomethingElse')` → `unresolved`, padahal R7 (rencana proyek bagian 6.1) mewajibkan `unsupported`. Contohnya
+  diganti `call('SomethingElse', foo, 0)` agar maksud test (fallback R0) tetap teruji. Menurut aturan kerja,
   seharusnya ditandai `blocked`; diubah karena mode otomatis. Mohon dikonfirmasi.
 - T20: `class_ref(N)` untuk `class/1`/`global/1` diberi `verified` dengan rule `R7` (reason `known_class` /
   `known_global`). Bagian 6.1 hanya menyebut sisi `unsupported` R7; tanpa ini referensi valid jatuh ke R0.
@@ -111,7 +111,7 @@ Diupdate oleh Claude Code dan anggota tim di akhir setiap tugas.
 - T34: tabel sinonim `src/kbs/context.py` (kata Indonesia → kelas/trigger) menentukan isi konteks
   `llm_context`/`llm_kbs`. Subjektif; perlu di-review sebelum T50, lalu dibekukan bersama prompt.
 - T34: prompt perbaikan dikirim sebagai satu giliran: permintaan awal + kode sebelumnya + daftar masalah
-  (format 10.3). PROJECT.md tidak menetapkan percakapan multi-giliran; ini lebih deterministik untuk cache.
+  (format 10.3). Rencana proyek tidak menetapkan percakapan multi-giliran; ini lebih deterministik untuk cache.
 - T34: `UNRESOLVED_API` hanya dihitung dari verdict `owner_incomplete`/`no_rule_applies`; owner `?`,
   `java_access`, dan global non-CTJS tidak dihitung (kalau dihitung, hampir semua kasus jadi `UNRESOLVED_API`).
 - T34: `prompts/task.txt` (llm_only = permintaan apa adanya) dan `prompts/context_header.txt`

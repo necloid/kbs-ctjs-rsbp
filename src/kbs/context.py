@@ -1,4 +1,4 @@
-"""Pemilihan nama relevan untuk blok konteks (PROJECT.md 10.2), deterministik per kasus.
+"""Pemilihan nama relevan untuk blok konteks (rencana proyek bagian 10.2), deterministik per kasus.
 
 Nama relevan = token permintaan yang sama dengan nama kelas (class/1) atau trigger di KB, ditambah
 SINONIM (kata Indonesia/Inggris umum -> nama KB). Permintaan ditulis tanpa nama API (8.2), jadi tanpa

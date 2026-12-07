@@ -38,7 +38,7 @@ def test_rules_load_and_r2_fires():
 
 @pytest.mark.skipif(shutil.which("swipl") is None, reason="SWI-Prolog not installed")
 def test_unknown_usage_falls_back_to_unresolved():
-    # T20: dulu class_ref('SomethingElse'). Menurut R7 (PROJECT.md 6.1) global tak dikenal kini
+    # T20: dulu class_ref('SomethingElse'). Menurut R7 (rencana proyek bagian 6.1) global tak dikenal kini
     # UNSUPPORTED, jadi contoh diganti pemakaian yang memang tidak dicakup aturan mana pun.
     goal = "verdict(call('SomethingElse', foo, 0), S, _, _, _, _), write(S), halt"
     out = subprocess.run(["swipl", "-q", "-g", goal, str(KB_RULES)],

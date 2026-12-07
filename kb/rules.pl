@@ -5,7 +5,7 @@
 %              Owner '?' = tidak diketahui; ArgCount none = akses properti `N.p`, '?' = tidak diketahui
 %   Status   : verified | unsupported | unresolved
 %   Evidence : list of Fact; sumber tiap Fact diambil lewat source/3
-% Format lengkap: docs/CONTRACTS.md. Spesifikasi aturan: PROJECT.md bagian 6.
+% Format lengkap: docs/CONTRACTS.md. Spesifikasi aturan: rencana proyek bagian 6.
 
 :- dynamic class/1, extends/2, method/4, returns/3, trigger/2, callback_arg/4,
            global/1, removed_class/2, removed_method/3, removed_trigger/2, source/3,
@@ -30,7 +30,7 @@ load_facts :-
     expand_file_name(Pattern, Files),
     forall(member(F, Files), consult(F)).
 
-% Daftar aturan (spesifikasi lengkap: PROJECT.md bagian 6):
+% Daftar aturan (spesifikasi lengkap: rencana proyek bagian 6):
 %   R0  Java.type / paket native / owner tak diketahui / tidak ada aturan -> unresolved
 %   R2  kelas/metode/trigger dihapus atau berganti nama            -> unsupported + pengganti akhir
 %   R7  identifier global tak dikenal                              -> unsupported (closed world);
@@ -41,7 +41,7 @@ load_facts :-
 %   R3  jumlah argumen di luar rentang signature                   -> unsupported
 %   R6  member tak dikenal pada owner yang lengkap                 -> unsupported (closed world)
 %   R6' member tak dikenal, owner tidak lengkap                    -> unresolved
-% Urutan evaluasi (PROJECT.md T20): R0 -> R2 -> R7 -> R4/R5 -> R1/R3 -> R6 -> fallback R0.
+% Urutan evaluasi (rencana proyek, T20): R0 -> R2 -> R7 -> R4/R5 -> R1/R3 -> R6 -> fallback R0.
 % verdict/6 deterministik: aturan pertama yang berlaku menang.
 
 verdict(Usage, Status, Reason, Repl, Rule, Evidence) :-
@@ -144,7 +144,7 @@ find_member(C, M, Owner, Lo, Hi, Path) :-
             Found),
     keysort(Found, [_-m(Owner, Lo, Hi, Path) | _]).
 
-arg_ok(N, _, _) :- ( var(N) ; N == '?' ; N == none ), !.   % none = akses properti (PROJECT.md 7)
+arg_ok(N, _, _) :- ( var(N) ; N == '?' ; N == none ), !.   % none = akses properti (rencana proyek bagian 7)
 arg_ok(N, Lo, Hi) :- integer(N), N >= Lo, ( Hi == inf -> true ; N =< Hi ).
 
 % complete_chain(+C, -Ev): C dan semua superkelasnya complete_owner; Ev = fakta complete_owner-nya.

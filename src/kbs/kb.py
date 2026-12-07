@@ -165,7 +165,7 @@ class KnowledgeBase:
     def retract_custom_triggers(self) -> None:
         self._one("retractall(custom_trigger(_))")
 
-    # ------------------------------------------------------------ konteks prompt (PROJECT.md 10.2)
+    # ------------------------------------------------------------ konteks prompt (rencana proyek bagian 10.2)
 
     def _all(self, query: str, var: str) -> list:
         r = self._one(f"findall({var}, ({query}), L)")
