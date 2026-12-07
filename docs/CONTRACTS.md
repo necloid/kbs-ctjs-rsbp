@@ -6,6 +6,9 @@ Tiga format ini dipakai bersama oleh semua anggota. Sepakati dulu sebelum mengub
 
 Setiap fakta API disertai fakta `source/3` yang menunjuk asal fakta itu.
 ID entitas memakai nama yang dilihat pengguna JavaScript (`'ChatLib'`, `'Renderer'`, `chat`).
+Daftar `global/1` dan `class/1` yang terekspos diambil dari
+`src/main/resources/assets/ctjs/js/moduleProvidedLibs.js` (fungsi `loadClass` dan `global.*`),
+sehingga daftar global dianggap lengkap (dasar closed-world R7).
 
 | Fakta | Arti | Contoh |
 |---|---|---|
@@ -19,6 +22,8 @@ ID entitas memakai nama yang dilihat pengguna JavaScript (`'ChatLib'`, `'Rendere
 | `removed_class(C, Replacement)` | Kelas dihapus/berganti nama (`none` jika tanpa pengganti) | `removed_class('Tessellator', 'Renderer3d').` |
 | `removed_method(C, M, Replacement)` | Metode dihapus/berganti nama | `removed_method('ChatLib', getChatMessage, 'event.message').` |
 | `removed_trigger(T, Replacement)` | Trigger dihapus | `removed_trigger(blockbreak, playerinteract).` |
+| `complete_owner(C)` | Semua member publik C sudah diekstrak (dasar closed-world R6) | `complete_owner('ChatLib').` |
+| `custom_trigger(T)` | Trigger yang dibuat kode lewat `createCustomTrigger` (di-assert per kode, bukan fakta statis) | `custom_trigger('mylib:seconds').` |
 | `source(Fact, File, Line)` | Asal fakta | `source(removed_trigger(blockbreak, playerinteract), 'docs/MIGRATION.md', 74).` |
 
 ## 2. Putusan + jejak (keluaran rule engine)
@@ -38,6 +43,9 @@ Satu objek per pemakaian API (`src/kbs/verdict.py`):
 }
 ```
 
+- `usage.kind`: `call` (Owner.member(...)), `trigger` (register("x")), `class_ref`
+  (identifier global yang tidak dideklarasikan di kode), `chain` (modifier pada hasil register),
+  `java_access` (Java.type / paket Java native).
 - `status`: `VERIFIED` (valid dengan bukti), `UNSUPPORTED` (invalid dengan bukti),
   `UNRESOLVED` (di luar KB atau tidak bisa diresolusi; bukan berarti salah).
 - `rule`: ID aturan yang menghasilkan putusan (R1, R2, ...).

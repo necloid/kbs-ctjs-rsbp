@@ -1,0 +1,3 @@
+Your code has API errors for ChatTriggers 3.x:
+{issues}
+Fix only these errors and return the full corrected file in one ```js block.

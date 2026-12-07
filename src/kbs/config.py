@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # Sumber pengetahuan
 CTJS_REPO = "https://github.com/Synnerz/ctjs.git"
-CTJS_COMMIT = "0bbc75e"  # commit yang dibekukan (proposal bagian 3)
+CTJS_COMMIT = "0bbc75e"  # dibekukan; "build: finish 26.2 port", 9 Agustus 2026
 CTJS_DIR = ROOT / "vendor" / "ctjs"
 
 KB_RULES = ROOT / "kb" / "rules.pl"

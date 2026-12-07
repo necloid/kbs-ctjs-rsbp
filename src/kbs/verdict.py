@@ -13,7 +13,7 @@ class Status(str, Enum):
     UNRESOLVED = "UNRESOLVED"
 
 
-UsageKind = Literal["call", "trigger", "class_ref", "chain"]
+UsageKind = Literal["call", "trigger", "class_ref", "chain", "java_access"]
 
 
 @dataclass(frozen=True)

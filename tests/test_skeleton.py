@@ -15,7 +15,7 @@ def test_verified_verdict_requires_evidence():
 
 def test_unresolved_verdict_without_evidence_is_allowed():
     usage = ApiUsage(kind="call", owner="Java", member="type", arg_count=1)
-    v = Verdict(usage=usage, status=Status.UNRESOLVED, reason="no_rule_applies", rule="R6")
+    v = Verdict(usage=usage, status=Status.UNRESOLVED, reason="no_rule_applies", rule="R0")
     assert v.to_dict()["status"] == "UNRESOLVED"
 
 
@@ -38,7 +38,9 @@ def test_rules_load_and_r2_fires():
 
 @pytest.mark.skipif(shutil.which("swipl") is None, reason="SWI-Prolog not installed")
 def test_unknown_usage_falls_back_to_unresolved():
-    goal = "verdict(class_ref('SomethingElse'), S, _, _, _, _), write(S), halt"
+    # T20: dulu class_ref('SomethingElse'). Menurut R7 (rencana proyek bagian 6.1) global tak dikenal kini
+    # UNSUPPORTED, jadi contoh diganti pemakaian yang memang tidak dicakup aturan mana pun.
+    goal = "verdict(call('SomethingElse', foo, 0), S, _, _, _, _), write(S), halt"
     out = subprocess.run(["swipl", "-q", "-g", goal, str(KB_RULES)],
                          cwd=ROOT, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "unresolved"
