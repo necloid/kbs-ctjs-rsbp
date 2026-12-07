@@ -204,7 +204,11 @@ class KnowledgeBase:
         `names`: nama kelas/owner (mis. 'ChatLib', 'Settings.SkinWrapper') dan/atau nama trigger.
         Keluaran deterministik (diurutkan), tidak bergantung urutan input.
         """
-        out = ["Verified ChatTriggers 3.x API facts:"]
+        out = ["Verified ChatTriggers 3.x API facts:",
+               # moduleProvidedLibs.js:148 (global register) dan Register.kt:28 (mengembalikan Trigger)
+               '- Triggers are registered with the global function register("<trigger name>", callback). '
+               'It returns the trigger, so modifiers chain on it: '
+               'register("<trigger name>", callback).<modifier>(...)']
         removed: list[str] = []
         for name in sorted(set(names), key=str.lower):
             a = atom(name)
@@ -224,7 +228,7 @@ class KnowledgeBase:
                 args = sorted((_s(i), _s(t)) for i, t in self._all(
                     f"callback_arg({atom(tl)}, I0, _, T), format(atom(I), '~w', [I0])", "[I, T]"))
                 mods = sorted({m for anc in self._ancestors(k) for m, _, _ in self._without_bean_props(self._methods(anc))
-                               if m[:1].islower() and m != "compareTo"})  # tanpa kelas bersarang/konstanta
+                               if m[:1].islower() and m not in ("compareTo", "register")})  # tanpa kelas bersarang/konstanta
                 cb = ", ".join(f"[{i}] {t}" for i, t in args) or "see docs"
                 out.append(f'- trigger "{tl}" ({k}): callback args {cb}; modifiers: {", ".join(mods)}')
             for r in self._all(f"removed_class({a}, R0), format(atom(R), '~w', [R0])", "R"):

@@ -113,3 +113,12 @@ def test_context_for(kb):
     assert "- REMOVED ChatLib.getChatMessage() -> use event.message" in lines
     assert "- REMOVED class Tessellator -> use Renderer3d" in lines
     assert text == kb.context_for(["Tessellator", "chat", "ChatLib"])  # deterministik, urutan input tak berpengaruh
+
+
+def test_context_shows_how_to_register_a_trigger(kb):
+    text = kb.context_for(["chat"])
+    assert 'register("<trigger name>", callback)' in text
+    trigger = next(l for l in text.splitlines() if l.startswith('- trigger "chat"'))
+    mods = trigger.split("modifiers: ")[1].split(", ")
+    assert "register" not in mods  # bukan cara mendaftarkan trigger baru; membingungkan LLM
+    assert "setCriteria" in mods

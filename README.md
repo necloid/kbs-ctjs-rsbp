@@ -63,6 +63,9 @@ swipl -q -g "consult('kb/rules.pl'), halt"   # cek aturan bisa dimuat
 pytest
 ```
 
+Untuk backend `deepseek`: salin `.env.example` ke `.env`, lalu isi `LLM_API_KEY`. Penyedia lain yang
+bertipe OpenAI bisa dipakai dengan mengganti `LLM_BASE_URL` dan `LLM_MODEL`.
+
 ## Pembagian tugas
 
 | Anggota | Tanggung jawab | Folder utama |

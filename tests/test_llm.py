@@ -1,5 +1,6 @@
 """Test backend LLM (T33) tanpa panggilan jaringan."""
 
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -44,13 +45,13 @@ def test_tag_separates_runs(tmp_path):
 
 
 def test_missing_key_raises(tmp_path, monkeypatch):
-    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="DEEPSEEK_API_KEY"):
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="LLM_API_KEY"):
         DeepSeekBackend(cache_dir=tmp_path).complete("s", "u", 0.0)
 
 
 def test_cache_file_never_contains_key(tmp_path, monkeypatch):
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-secret-123")
+    monkeypatch.setenv("LLM_API_KEY", "sk-secret-123")
     client, _ = fake_client()
     b = DeepSeekBackend(model="m", cache_dir=tmp_path, client=client)
     b.complete("s", "u", 0.0)
@@ -67,3 +68,48 @@ def test_extract_code():
 def test_mock_sequence():
     m = MockBackend(["a", "b"])
     assert [m.complete("s", "u", 0.0) for _ in range(3)] == ["a", "b", "b"]
+
+
+def test_base_url_from_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://example.test/v1")
+    assert DeepSeekBackend(cache_dir=tmp_path).base_url == "https://example.test/v1"
+
+
+def test_empty_base_url_uses_default(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "")
+    assert DeepSeekBackend(cache_dir=tmp_path).base_url == "https://api.deepseek.com"
+
+
+def test_run_loads_dotenv_for_deepseek(tmp_path, monkeypatch):
+    from kbs import config, llm, run
+
+    (tmp_path / ".env").write_text("LLM_API_KEY=from-dotenv\n", encoding="utf-8")
+    monkeypatch.setattr(config, "ROOT", tmp_path)
+    monkeypatch.setenv("LLM_API_KEY", "")  # agar monkeypatch memulihkan env setelah test
+    monkeypatch.delenv("LLM_API_KEY")
+    seen = {}
+
+    class FakeBackend:
+        api_calls = 0
+
+        def __init__(self):
+            seen["key"] = os.environ.get("LLM_API_KEY")
+
+    monkeypatch.setattr(llm, "DeepSeekBackend", FakeBackend)
+    done = tmp_path / "llm_only" / "event-02_1.json"  # sudah ada hasil: tidak ada run yang dijalankan
+    done.parent.mkdir()
+    done.write_text("{}", encoding="utf-8")
+    assert run.main(["--config", "llm_only", "--ids", "event-02", "--runs", "1",
+                     "--backend", "deepseek", "--yes", "--out", str(tmp_path)]) == 0
+    assert seen["key"] == "from-dotenv"
+
+
+def test_model_from_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "other-model")
+    assert DeepSeekBackend(cache_dir=tmp_path).model == "other-model"
+
+
+def test_cache_separates_providers(tmp_path):
+    a = DeepSeekBackend(model="m", cache_dir=tmp_path, base_url="https://a.test")
+    b = DeepSeekBackend(model="m", cache_dir=tmp_path, base_url="https://b.test")
+    assert a.cache_key("s", "u", 0.0, "t") != b.cache_key("s", "u", 0.0, "t")

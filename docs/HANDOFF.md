@@ -41,7 +41,7 @@ Hasil uji ujung ke ujung dengan `MockBackend` (bukan data eksperimen):
 
 ## 3. Yang perlu dikerjakan manusia (urut prioritas)
 
-1. **T02: konfirmasi model.** `src/kbs/config.py` berisi `LLM_MODEL = "deepseek-v4.1-flash"` dengan tanda TODO. Pastikan nama modelnya dan `DEEPSEEK_BASE_URL`.
+1. **T02: konfirmasi model.** `src/kbs/config.py` berisi `LLM_MODEL = "deepseek-v4.1-flash"` dengan tanda TODO. Pastikan nama modelnya dan base URL (bisa ditimpa lewat `LLM_MODEL` / `LLM_BASE_URL` di `.env`).
 2. **Review tabel sinonim** `SYNONYMS` di `src/kbs/context.py`. Tabel ini memetakan kata Indonesia ke kelas/trigger yang masuk konteks. Isinya subjektif, dan harus beres sebelum T50 karena prompt dibekukan setelah pilot.
 3. **Kasus uji (T41/T42).**
    - Isi `reviewed_by` di semua 32 kasus (sekarang masih kosong).
@@ -65,7 +65,7 @@ Hasil uji ujung ke ujung dengan `MockBackend` (bukan data eksperimen):
 - **Cakupan:** 3 kasus (`event-02`, `render-01`, `player-01`) × 3 konfigurasi × 1 run, jadi **9–15 panggilan**.
 - **Cara menjalankan** (setelah langkah 1–2 di atas):
   ```bash
-  export DEEPSEEK_API_KEY=...        # hanya env, jangan ditulis ke file
+  export LLM_API_KEY=...             # atau isi .env (tidak di-commit)
   PYTHONPATH=src python -m kbs.run --config all --runs 1 \
       --ids event-02,render-01,player-01 --backend deepseek          # tanpa --yes: tampilkan estimasi saja
   PYTHONPATH=src python -m kbs.run ... --backend deepseek --yes      # benar-benar memanggil API

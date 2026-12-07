@@ -42,23 +42,27 @@ class MockBackend:
 
 
 class DeepSeekBackend:
-    """DeepSeek lewat klien `openai`. API key HANYA dari env DEEPSEEK_API_KEY. Respons mentah di-cache."""
+    """DeepSeek lewat klien `openai`. API key HANYA dari env LLM_API_KEY. Respons mentah di-cache.
+
+    Penyedia lain yang kompatibel OpenAI bisa dipakai. Model dan URL endpoint: argumen, lalu env
+    LLM_MODEL / LLM_BASE_URL, lalu bawaan (config.LLM_MODEL / DEEPSEEK_BASE_URL).
+    """
 
     name = "deepseek"
 
-    def __init__(self, model: str = config.LLM_MODEL, cache_dir: Path | None = None, client=None,
-                 base_url: str = DEEPSEEK_BASE_URL) -> None:
-        self.model = model
+    def __init__(self, model: str | None = None, cache_dir: Path | None = None, client=None,
+                 base_url: str | None = None) -> None:
+        self.model = model or os.environ.get("LLM_MODEL") or config.LLM_MODEL
         self.cache_dir = Path(cache_dir or config.RESULTS_DIR / "_cache")
-        self.base_url = base_url
+        self.base_url = base_url or os.environ.get("LLM_BASE_URL") or DEEPSEEK_BASE_URL
         self._client = client
         self.api_calls = 0  # panggilan nyata (bukan dari cache) di proses ini
 
     def _get_client(self):
         if self._client is None:
-            key = os.environ.get("DEEPSEEK_API_KEY")
+            key = os.environ.get("LLM_API_KEY")
             if not key:
-                raise RuntimeError("DEEPSEEK_API_KEY belum di-set")
+                raise RuntimeError("LLM_API_KEY belum di-set")
             from openai import OpenAI
 
             self._client = OpenAI(api_key=key, base_url=self.base_url)
@@ -66,7 +70,7 @@ class DeepSeekBackend:
 
     def cache_key(self, system: str, user: str, temperature: float, tag: str) -> str:
         payload = json.dumps({"model": self.model, "system": system, "user": user,
-                              "temperature": temperature, "tag": tag}, sort_keys=True, ensure_ascii=False)
+                              "temperature": temperature, "tag": tag, "base_url": self.base_url}, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def complete(self, system: str, user: str, temperature: float, tag: str = "") -> str:

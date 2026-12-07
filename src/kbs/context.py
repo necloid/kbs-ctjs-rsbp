@@ -61,6 +61,16 @@ def select_names(request: str, kb) -> list[str]:
     return sorted(names, key=str.lower)
 
 
+def stale_cases(cases: list[dict], kb, context_dir: Path = CONTEXT_DIR) -> list[str]:
+    """Id kasus yang konteks tersimpannya tidak lagi sama dengan yang dihasilkan KB + sinonim sekarang."""
+    stale = []
+    for case in cases:
+        path = Path(context_dir) / f"{case['id']}.txt"
+        if path.exists() and path.read_text(encoding="utf-8") != kb.context_for(select_names(case["request"], kb)):
+            stale.append(case["id"])
+    return stale
+
+
 def context_for_case(case: dict, kb, context_dir: Path = CONTEXT_DIR) -> str:
     """Baca data/context/<id>.txt; jika belum ada, buat dari select_names + kb.context_for lalu simpan."""
     path = Path(context_dir) / f"{case['id']}.txt"

@@ -3,5 +3,6 @@ tree-sitter>=0.23
 tree-sitter-javascript>=0.23
 tree-sitter-kotlin>=1.1   # T11: parse source Kotlin CTJS (scripts/extract_methods.py)
 openai>=1.0          # klien untuk API DeepSeek (kompatibel OpenAI)
+python-dotenv>=1.0    # memuat .env (API key dan base URL)
 pytest>=8
 matplotlib>=3.8      # T60: figures/

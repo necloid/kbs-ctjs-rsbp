@@ -15,7 +15,9 @@ import sys
 from pathlib import Path
 
 from . import config
+from .context import stale_cases
 from .pipeline import result_path, run_case, save_result
+from .provenance import fingerprint, record_run
 
 
 def load_cases(path: Path, ids: list[str] | None = None) -> list[dict]:
@@ -70,8 +72,19 @@ def main(argv: list[str] | None = None) -> int:
     from .kb import KnowledgeBase
     from .llm import DeepSeekBackend, MockBackend
 
+    if args.backend == "deepseek":
+        from dotenv import load_dotenv
+
+        load_dotenv(config.ROOT / ".env")  # env yang sudah di-set di shell tetap menang
+
     backend = DeepSeekBackend() if args.backend == "deepseek" else MockBackend()
     kb = KnowledgeBase()
+    if todo:
+        stale = stale_cases([c for c in cases if any(t[1] != "llm_only" for t in todo)], kb)
+        if stale:
+            raise SystemExit(f"konteks basi di data/context untuk {stale}: KB/sinonim berubah sejak dibuat. "
+                             "Hapus berkasnya agar dibuat ulang.")
+        record_run(args.out, fingerprint(backend, args.cases))
     for i, (case, c, r) in enumerate(todo, start=1):
         res = run_case(case, c, r, backend, kb)
         path = save_result(res, args.out)
