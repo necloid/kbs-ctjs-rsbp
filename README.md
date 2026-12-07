@@ -66,6 +66,17 @@ pytest
 Untuk backend `deepseek`: salin `.env.example` ke `.env`, lalu isi `LLM_API_KEY`. Penyedia lain yang
 bertipe OpenAI bisa dipakai dengan mengganti `LLM_BASE_URL` dan `LLM_MODEL`.
 
+## Verifikasi dan jejak hasil
+
+```bash
+python scripts/verify.py                            # periksa pipeline tanpa memanggil API
+python scripts/verify.py --results results/<folder> # + asal-usul dan hitung ulang verdict suatu hasil
+```
+
+Keluaran `PASS`/`FAIL` diperiksa mesin; `UNPROVEN` masih butuh manusia atau pengujian di Minecraft.
+Setiap folder hasil punya `manifest.json` (model, endpoint, hash KB/kode/prompt/kasus, commit git).
+Satu folder hanya untuk satu setup, jadi pakai `--out` baru setelah ada yang berubah.
+
 ## Pembagian tugas
 
 | Anggota | Tanggung jawab | Folder utama |
