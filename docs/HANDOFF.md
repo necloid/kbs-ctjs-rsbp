@@ -1,7 +1,7 @@
 # Handoff — status per 2026-12-07
 
 Ringkasan status proyek untuk anggota tim. Detail per tugas ada di
-`docs/PROGRESS.md`, termasuk daftar **Pertanyaan terbuka untuk tim**. Rencana proyek dibagikan terpisah di luar repo. Format data: `docs/CONTRACTS.md`.
+`docs/PROGRESS.md`, termasuk daftar **Pertanyaan terbuka untuk tim**. Rencana proyek: `PROJECT.md`. Format data: `docs/CONTRACTS.md`.
 
 ## 1. Keadaan repo
 
