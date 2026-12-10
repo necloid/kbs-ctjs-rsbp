@@ -66,6 +66,24 @@ pytest
 Untuk backend `deepseek`: salin `.env.example` ke `.env`, lalu isi `LLM_API_KEY`. Penyedia lain yang
 bertipe OpenAI bisa dipakai dengan mengganti `LLM_BASE_URL` dan `LLM_MODEL`.
 
+## Antarmuka web
+
+```bash
+PYTHONPATH=src python ui/server.py                        # buka http://127.0.0.1:8000
+PYTHONPATH=src python ui/server.py --results results/pilot --port 8080
+```
+
+Tiga tampilan, tanpa pustaka tambahan (hanya pustaka standar Python):
+- **Cek kode**: tempel kode JS CTJS → putusan rule engine per pemakaian API, aturan, pengganti, dan
+  bukti yang bisa dibuka ke baris source `vendor/ctjs`, plus pesan perbaikan yang akan dikirim ke LLM.
+  Kode tidak dijalankan, hanya `node --check`.
+- **Hasil eksperimen**: setiap kasus × konfigurasi × run, dengan seluruh percobaan `llm_kbs`
+  (kode ditolak → pesan perbaikan → kode baru).
+- **Metrik**: isi `metrics.json`, tabel CSV, dan grafik dari `eval/evaluate.py`.
+
+Server hanya mendengar `127.0.0.1` dan tidak memanggil API LLM. Kodenya ada di `ui/`, bukan
+`src/kbs/`, agar hash kode di `manifest.json` hasil tidak berubah.
+
 ## Verifikasi dan jejak hasil
 
 ```bash

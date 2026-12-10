@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KBS-CTJS</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --surface-2: #f3f3f3; --line: #e7e7e7; --line-2: #d6d6d6;
+  --ink: #191919; --ink-2: #666666; --accent: #257de0; --accent-soft: #e8f1fc;
+  --good: #0aac23; --good-ink: #006c10; --good-soft: #e6f6e8;
+  --warn: #fbb315; --warn-ink: #7a5300; --warn-soft: #fff4da;
+  --bad: #dc3c3d; --bad-ink: #a32021; --bad-soft: #fde9e9;
+  --hl-bad: #fde9e9; --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #222222; --line: #303030; --line-2: #3d3d3d;
+    --ink: #efefef; --ink-2: #9c9c9c; --accent: #338ced; --accent-soft: #14273d;
+    --good: #0aac23; --good-ink: #5fd36f; --good-soft: #10291a;
+    --warn: #fbb315; --warn-ink: #fbc54d; --warn-soft: #2e2410;
+    --bad: #dc3c3d; --bad-ink: #f07a7b; --bad-soft: #351717; --hl-bad: #3a1a1a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--ink); }
+header { display: flex; align-items: center; gap: 24px; padding: 0 24px; height: 56px; background: var(--surface);
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+header h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+header h1 small { font-weight: 400; color: var(--ink-2); margin-left: 6px; }
+nav { display: flex; gap: 4px; height: 100%; }
+nav button { border: 0; background: none; color: var(--ink-2); font: inherit; font-weight: 500; padding: 0 14px;
+  border-bottom: 2px solid transparent; cursor: pointer; }
+nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+nav button:hover { color: var(--ink); }
+#meta { margin-left: auto; color: var(--ink-2); font-size: 12px; text-align: right; }
+main { padding: 20px 24px 48px; max-width: 1500px; margin: 0 auto; }
+.view[hidden] { display: none !important; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.card + .card { margin-top: 16px; }
+.tiles > .card, .two > .card, .check-grid > .card, .results-grid > .card { margin-top: 0; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.muted { color: var(--ink-2); }
+.small { font-size: 12px; }
+button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 18px; font: inherit;
+  font-weight: 600; cursor: pointer; }
+button.primary:disabled { opacity: .6; cursor: wait; }
+button.link { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 0; text-align: left; }
+button.link:hover { text-decoration: underline; }
+select, input[type=search] { font: inherit; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 6px;
+  background: var(--surface); color: var(--ink); }
+code, pre, textarea, .api, .code, .snippet { font-family: var(--mono); font-variant-ligatures: none; }
+code, pre, textarea { font-size: 13px; }
+
+/* badges: warna selalu bersama ikon + teks */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px;
+  font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+.badge.good { background: var(--good-soft); color: var(--good-ink); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+.badge.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.badge.bad { background: var(--bad-soft); color: var(--bad-ink); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.badge.neutral { background: var(--surface-2); color: var(--ink-2); border-color: var(--line); }
+
+/* cek kode */
+.check-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+textarea#code { width: 100%; min-height: 420px; resize: vertical; padding: 12px; border: 1px solid var(--line-2);
+  border-radius: 8px; background: var(--surface-2); color: var(--ink); line-height: 1.55; tab-size: 2; }
+.banner { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; }
+.banner.good { background: var(--good-soft); } .banner.warn { background: var(--warn-soft); } .banner.bad { background: var(--bad-soft); }
+.banner strong { font-size: 15px; }
+.counts { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.issues { background: var(--surface-2); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px;
+  white-space: pre-wrap; margin: 0; }
+
+/* tabel verdict */
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.v-bad td { background: color-mix(in srgb, var(--bad-soft) 70%, transparent); }
+.api { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+button.src { white-space: nowrap; }
+.snippet { margin: 4px 0 8px; background: var(--surface-2); border-radius: 6px; padding: 8px 0; overflow-x: auto; }
+.snippet .ln { display: inline-block; width: 46px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
+.snippet div { white-space: pre; font-family: var(--mono); font-size: 12px; padding: 0 10px 0 0; }
+.snippet div.hit { background: var(--accent-soft); font-weight: 600; }
+.snippet .path { font-size: 11.5px; color: var(--ink-2); padding: 0 12px 6px; font-family: var(--mono); }
+
+/* kode dengan nomor baris */
+.code { background: var(--surface-2); border-radius: 8px; padding: 8px 0; overflow-x: auto; margin: 0 0 10px; }
+.code div { white-space: pre; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; padding-right: 12px; }
+.code .ln { display: inline-block; width: 40px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
+.code div.bad { background: var(--hl-bad); box-shadow: inset 3px 0 0 var(--bad); }
+
+/* hasil */
+.results-grid { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: start; }
+.case-list { max-height: calc(100vh - 210px); overflow-y: auto; margin: 0 -16px -16px; }
+.case-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 16px;
+  border-top: 1px solid var(--line); cursor: pointer; width: 100%; background: none; border-left: 0; border-right: 0;
+  border-bottom: 0; text-align: left; color: inherit; font: inherit; }
+.case-row:hover { background: var(--surface-2); }
+.case-row[aria-current="true"] { background: var(--accent-soft); }
+.case-row .id { font-weight: 600; font-family: var(--mono); font-size: 13px; }
+.mini { display: grid; grid-template-columns: repeat(3, 16px); gap: 2px; }
+.mini span { width: 16px; height: 16px; border-radius: 3px; font-size: 10px; line-height: 16px; text-align: center;
+  color: #fff; font-weight: 700; }
+.mini .good { background: var(--good); } .mini .warn { background: var(--warn); color: #0b0b0b; }
+.mini .bad { background: var(--bad); } .mini .none { background: var(--line); color: var(--ink-2); }
+.mini-legend { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.mini-legend .mini { display: inline-grid; grid-template-columns: 16px; }
+.filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.filters label { display: flex; gap: 6px; align-items: center; }
+.req { font-size: 15px; margin: 4px 0 10px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-family: var(--mono); font-size: 12px; padding: 1px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.chip.forbid { text-decoration: line-through; color: var(--bad-ink); }
+.matrix { display: grid; grid-template-columns: 120px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; margin-top: 12px; }
+.matrix .hd { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.cell { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--surface); cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px; font: inherit; color: inherit; }
+.cell:hover { border-color: var(--line-2); background: var(--surface-2); }
+.cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.timeline { position: relative; }
+.attempt { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--surface); }
+.attempt-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.attempt-head strong { font-size: 14px; }
+.repair { margin: 10px 0 10px 24px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft);
+  border-radius: 0 8px 8px 0; }
+.repair pre { margin: 6px 0 0; white-space: pre-wrap; font-size: 12.5px; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; margin: 6px 0; }
+
+/* metrik */
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile .label { font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
+.tile .big { font-size: 30px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.tile .sub { font-size: 12px; color: var(--ink-2); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .tick { font-size: 11px; fill: var(--ink-2); }
+.chart .lbl { font-size: 12px; fill: var(--ink); font-family: var(--mono); }
+.chart .val { font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); padding: 6px 10px;
+  border-radius: 6px; font-size: 12px; z-index: 20; white-space: nowrap; }
+.figs img { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.err { color: var(--bad-ink); }
+.empty { padding: 40px; text-align: center; color: var(--ink-2); }
+@media (max-width: 1000px) {
+  .check-grid, .results-grid, .two { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>KBS-CTJS <small>verifikasi API ChatTriggers 3.x</small></h1>
+  <nav role="tablist">
+    <button role="tab" data-view="check" aria-selected="true">Cek kode</button>
+    <button role="tab" data-view="results" aria-selected="false">Hasil eksperimen</button>
+    <button role="tab" data-view="metrics" aria-selected="false">Metrik</button>
+  </nav>
+  <div id="meta"></div>
+</header>
+<main>
+
+<!-- ================= CEK KODE ================= -->
+<section class="view" id="view-check">
+  <div class="check-grid">
+    <div class="card">
+      <h2>Kode JavaScript (modul CTJS)</h2>
+      <div class="toolbar">
+        <select id="examples" aria-label="Contoh kode"><option value="">Muat contoh…</option></select>
+        <button class="primary" id="run-check">Periksa</button>
+        <span class="muted small">Ctrl+Enter. Kode tidak dijalankan: hanya <code>node --check</code> + rule engine.</span>
+      </div>
+      <textarea id="code" spellcheck="false">register("chat", (event) => {
+  const msg = ChatLib.getChatMessage(event);
+  ChatLib.chat("&a" + msg);
+}).setCriteria("Hello ${name}");
+
+register("renderOverlay", () => {
+  Renderer.drawStringWithShadow("Hi", 5, 5);
+});
+</textarea>
+    </div>
+    <div class="card" id="check-out">
+      <div class="empty">Tekan <strong>Periksa</strong> untuk melihat putusan rule engine untuk setiap pemakaian API.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HASIL ================= -->
+<section class="view" id="view-results" hidden>
+  <div class="results-grid">
+    <div class="card">
+      <div class="filters">
+        <input type="search" id="case-search" placeholder="Cari id atau permintaan…" aria-label="Cari kasus">
+        <select id="case-cat" aria-label="Kategori"><option value="">Semua kategori</option></select>
+        <label class="small"><input type="checkbox" id="only-repaired"> Hanya kasus yang memicu perbaikan (llm_kbs)</label>
+      </div>
+      <div class="mini-legend small muted" id="mini-legend"></div>
+      <div class="case-list" id="case-list"></div>
+    </div>
+    <div id="case-detail"><div class="card empty">Pilih kasus di kiri.</div></div>
+  </div>
+</section>
+
+<!-- ================= METRIK ================= -->
+<section class="view" id="view-metrics" hidden>
+  <div id="metrics-out"><div class="card empty">Memuat…</div></div>
+</section>
+</main>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api = async (path, opts) => {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({error: r.statusText}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const CONFIG_LABEL = {llm_only: "LLM saja", llm_context: "LLM + konteks KB", llm_kbs: "LLM + KBS (perbaikan)", "llm_kbs@first": "LLM + KBS, sebelum perbaikan"};
+const ICON = {good: "✓", warn: "?", bad: "✕", neutral: "·"};
+
+const VERDICT_TONE = {VERIFIED: "good", UNRESOLVED: "warn", UNSUPPORTED: "bad"};
+const FINAL_TONE = {SUCCESS: "good", UNRESOLVED_API: "warn", VALIDATION_FAILED: "bad", MAX_REPAIRS_EXCEEDED: "bad", FAILED: "bad"};
+const FINAL_LABEL = {SUCCESS: "SUCCESS", UNRESOLVED_API: "UNRESOLVED_API", VALIDATION_FAILED: "VALIDATION_FAILED",
+  MAX_REPAIRS_EXCEEDED: "MAX_REPAIRS_EXCEEDED", FAILED: "FAILED"};
+const badge = (text, tone) => `<span class="badge ${tone}">${ICON[tone] || ""} ${esc(text)}</span>`;
+const REASON = {  // reason dari kb/rules.pl
+  member_found: "member ada di kelas atau induknya", builtin_trigger: "trigger bawaan", custom_trigger: "custom trigger di kode ini",
+  modifier_found: "modifier trigger valid", known_class: "kelas CTJS", known_global: "global CTJS",
+  removed_method: "metode dihapus di CTJS 3", removed_trigger: "trigger dihapus di CTJS 3", removed_class: "kelas dihapus di CTJS 3",
+  unknown_trigger: "trigger tidak ada", unknown_member: "member tidak ada", unknown_modifier: "modifier tidak ada untuk trigger ini",
+  unknown_global: "bukan global ChatTriggers", unknown_owner: "tipe objek tidak diketahui", java_access: "akses kelas Java",
+  owner_incomplete: "daftar member kelas belum lengkap di KB", no_rule_applies: "tidak ada aturan yang berlaku",
+  external_global: "global non-CTJS",
+};
+const reasonText = r => {
+  if (!r) return "";
+  if (r.startsWith("arg_count(")) return "jumlah argumen salah: " + r.slice(10, -1);
+  return REASON[r] ? `${REASON[r]} <span class="muted small">(${esc(r)})</span>` : esc(r);
+};
+function symbol(u) {
+  if (u.kind === "call") return `${u.owner ?? "?"}.${u.member}${u.arg_count == null ? "" : "(" + u.arg_count + " arg)"}`;
+  if (u.kind === "chain") return `register("${u.owner}").${u.member}`;
+  if (u.kind === "trigger") return `register("${u.member}")`;
+  return u.member;
+}
+const KIND = {call: "panggilan", chain: "modifier", trigger: "trigger", class_ref: "kelas/global", java_access: "Java"};
+
+/* ---------- tabel verdict + bukti source ---------- */
+function verdictTable(verdicts, {showAll = true} = {}) {
+  const rows = verdicts.map((v, i) => ({v, i})).filter(({v}) => showAll || v.status !== "VERIFIED");
+  if (!rows.length) return `<p class="muted small">Tidak ada pemakaian API ${showAll ? "" : "yang bermasalah "}terdeteksi.</p>`;
+  return `<table><thead><tr><th class="num">Baris</th><th>API</th><th>Putusan</th><th>Aturan · alasan</th><th>Bukti</th></tr></thead><tbody>` +
+    rows.map(({v}) => {
+      const tone = VERDICT_TONE[v.status] || "neutral";
+      const ev = (v.evidence || []).map(e => e.file.startsWith("<") || e.file.startsWith("docs/")
+          ? `<div class="small muted api">${esc(e.file)}:${e.line}</div>`
+          : `<div><button class="link small api src" data-file="${esc(e.file)}" data-line="${e.line}" title="${esc(e.fact)}">${esc(e.file.split("/").pop())}:${e.line}</button></div>`
+        ).join("") || '<span class="muted small">—</span>';
+      const repl = v.replacement ? `<div class="small">Pengganti: <code>${esc(v.replacement)}</code></div>` : "";
+      const ht = v.hallucination_type ? ` <span class="badge neutral">${esc(v.hallucination_type)}</span>` : "";
+      return `<tr class="${v.status === "UNSUPPORTED" ? "v-bad" : ""}">
+        <td class="num">${v.usage.line ?? "?"}</td>
+        <td><div class="api">${esc(symbol(v.usage))}</div><div class="small muted">${KIND[v.usage.kind] || v.usage.kind}</div></td>
+        <td>${badge(v.status, tone)}${ht}</td>
+        <td><strong>${esc(v.rule)}</strong> · ${reasonText(v.reason)}${repl}</td>
+        <td>${ev}</td></tr>`;
+    }).join("") + "</tbody></table>";
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button.src");
+  if (!b) return;
+  const cell = b.closest("td");
+  const open = cell.querySelector(`.snippet[data-key="${CSS.escape(b.dataset.file + ":" + b.dataset.line)}"]`);
+  if (open) { open.remove(); return; }
+  try {
+    const s = await api(`/api/source?file=${encodeURIComponent(b.dataset.file)}&line=${b.dataset.line}`);
+    const div = document.createElement("div");
+    div.className = "snippet"; div.dataset.key = b.dataset.file + ":" + b.dataset.line;
+    div.innerHTML = `<div class="path">vendor/ctjs/${esc(s.file)}</div>` + s.lines.map(([n, t]) =>
+      `<div class="${n === s.line ? "hit" : ""}"><span class="ln">${n}</span>${esc(t)}</div>`).join("");
+    b.parentElement.after(div);
+  } catch (err) { b.insertAdjacentHTML("afterend", `<div class="err small">source tidak tersedia (${esc(err.message)})</div>`); }
+});
+
+function codeBlock(code, verdicts) {
+  const bad = new Set((verdicts || []).filter(v => v.status === "UNSUPPORTED").map(v => v.usage.line));
+  return `<div class="code">` + String(code || "").replace(/\n$/, "").split("\n").map((t, i) =>
+    `<div class="${bad.has(i + 1) ? "bad" : ""}"><span class="ln">${i + 1}</span>${esc(t)}</div>`).join("") + `</div>`;
+}
+function counts(verdicts) {
+  const c = {VERIFIED: 0, UNRESOLVED: 0, UNSUPPORTED: 0};
+  verdicts.forEach(v => c[v.status] = (c[v.status] || 0) + 1);
+  return Object.entries(c).map(([k, n]) => badge(`${n} ${k}`, VERDICT_TONE[k])).join("");
+}
+
+/* ---------- tab ---------- */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+const loaded = {};
+function show(view) {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
+  document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "view-" + view);
+  if (!loaded[view]) { loaded[view] = true; ({results: loadResults, metrics: loadMetrics}[view] || (() => {}))(); }
+  history.replaceState(null, "", "#" + view);
+}
+
+/* ---------- CEK KODE ---------- */
+async function runCheck() {
+  const btn = $("#run-check"), out = $("#check-out");
+  btn.disabled = true; btn.textContent = "Memeriksa…";
+  try {
+    const r = await api("/api/check", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({code: $("#code").value})});
+    const tone = FINAL_TONE[r.status];
+    const title = {SUCCESS: "Tidak ada kesalahan API yang terbukti", UNRESOLVED_API: "Ada API CTJS yang tidak bisa diputuskan",
+      FAILED: "Ditolak: ada API yang tidak didukung atau sintaks salah"}[r.status];
+    out.innerHTML = `
+      <div class="banner ${tone}">${badge(r.status, tone)}<strong>${esc(title)}</strong>
+        <div class="counts">${counts(r.verdicts)}</div></div>
+      ${r.syntax_ok ? "" : `<p class="err"><strong>Sintaks:</strong> ${esc(r.syntax_error)}</p>`}
+      ${r.custom_triggers.length ? `<p class="small muted">Custom trigger di kode: ${r.custom_triggers.map(t => `<code>${esc(t)}</code>`).join(", ")}</p>` : ""}
+      ${r.issues.length ? `<h3>Pesan perbaikan yang akan dikirim ke LLM (konfigurasi llm_kbs)</h3><pre class="issues">${esc(r.issues.join("\n"))}</pre><br>` : ""}
+      <h3>Putusan per pemakaian API</h3>
+      ${verdictTable(r.verdicts)}
+      <p class="small muted">Klik nama file pada kolom Bukti untuk membuka baris source CTJS yang mendukung putusan.</p>`;
+  } catch (err) {
+    out.innerHTML = `<p class="err">Gagal memeriksa: ${esc(err.message)}</p>`;
+  } finally { btn.disabled = false; btn.textContent = "Periksa"; }
+}
+$("#run-check").addEventListener("click", runCheck);
+$("#code").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCheck(); }
+  if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart;
+    t.setRangeText("  ", s, t.selectionEnd, "end"); }
+});
+let EXAMPLES = [];
+api("/api/examples").then(ex => {
+  EXAMPLES = ex;
+  const groups = {};
+  ex.forEach((x, i) => (groups[x.group] ||= []).push(`<option value="${i}">${esc(x.name)}</option>`));
+  $("#examples").insertAdjacentHTML("beforeend",
+    Object.entries(groups).map(([g, o]) => `<optgroup label="${esc(g)}">${o.join("")}</optgroup>`).join(""));
+}).catch(() => {});
+$("#examples").addEventListener("change", e => {
+  const x = EXAMPLES[e.target.value];
+  if (x) { $("#code").value = x.code; runCheck(); }
+  e.target.value = "";
+});
+
+/* ---------- HASIL ---------- */
+let INDEX = null, CUR = {case: null, config: "llm_kbs", run: "1"};
+const RUNS = ["1", "2", "3"];
+const INDEX_P = api("/api/index");
+async function loadResults() {
+  try { INDEX = await INDEX_P; }
+  catch (err) { $("#case-list").innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+  const cats = [...new Set(INDEX.cases.map(c => c.category))];
+  $("#case-cat").insertAdjacentHTML("beforeend", cats.map(c => `<option>${esc(c)}</option>`).join(""));
+  $("#mini-legend").innerHTML = `<span>Kotak: baris = konfigurasi (only / context / kbs), kolom = run 1–3.</span>
+    <span>${badge("sukses", "good")} ${badge("unresolved", "warn")} ${badge("gagal", "bad")}</span>`;
+  ["#case-search", "#case-cat", "#only-repaired"].forEach(s => $(s).addEventListener("input", renderCaseList));
+  renderCaseList();
+  const first = INDEX.cases.find(c => INDEX.status[c.id]);
+  if (first) selectCase(first.id);
+}
+const statusOf = (id, c, r) => INDEX.status[id]?.[c]?.[r];
+function mini(id) {
+  return `<div class="mini" aria-hidden="true">` + INDEX.configs.map(c => RUNS.map(r => {
+    const s = statusOf(id, c, r), t = s ? FINAL_TONE[s] : "none";
+    return `<span class="${t}" title="${c} run ${r}: ${s || "tidak ada"}">${s ? ICON[t] : ""}</span>`;
+  }).join("")).join("") + `</div>`;
+}
+function renderCaseList() {
+  const q = $("#case-search").value.toLowerCase(), cat = $("#case-cat").value, rep = $("#only-repaired").checked;
+  const list = INDEX.cases.filter(c => (!cat || c.category === cat)
+    && (!q || c.id.toLowerCase().includes(q) || c.request.toLowerCase().includes(q))
+    && (!rep || (INDEX.repaired[c.id] || []).length));
+  $("#case-list").innerHTML = list.map(c => `
+    <button class="case-row" data-id="${esc(c.id)}" aria-current="${c.id === CUR.case}">
+      <div><div class="id">${esc(c.id)}</div><div class="small muted">${esc(c.category)} · level ${c.level}</div></div>
+      ${mini(c.id)}</button>`).join("") || `<p class="muted" style="padding:16px">Tidak ada kasus.</p>`;
+  document.querySelectorAll(".case-row").forEach(b => b.addEventListener("click", () => selectCase(b.dataset.id)));
+}
+function selectCase(id) {
+  CUR.case = id;
+  document.querySelectorAll(".case-row").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
+  const c = INDEX.cases.find(x => x.id === id);
+  const chips = (arr, cls = "") => (arr || []).map(a => `<span class="chip ${cls}">${esc(a)}</span>`).join("");
+  $("#case-detail").innerHTML = `
+    <div class="card">
+      <div class="muted small">${esc(c.id)} · ${esc(c.category)} · level ${c.level}</div>
+      <p class="req">${esc(c.request)}</p>
+      <div class="chips"><span class="small muted">Wajib:</span>${chips(c.required_apis)}
+        ${c.forbidden_apis?.length ? `<span class="small muted" style="margin-left:8px">Terlarang:</span>${chips(c.forbidden_apis, "forbid")}` : ""}</div>
+      ${c.trap ? `<p class="small muted" style="margin:8px 0 0">Jebakan: ${esc(c.trap)}</p>` : ""}
+      <div class="matrix">
+        <div></div>${RUNS.map(r => `<div class="hd">Run ${r}</div>`).join("")}
+        ${INDEX.configs.map(cfg => `<div class="hd">${esc(CONFIG_LABEL[cfg])}</div>` + RUNS.map(r => {
+          const s = statusOf(id, cfg, r);
+          return `<button class="cell" data-config="${cfg}" data-run="${r}" ${s ? "" : "disabled"}
+            aria-pressed="${cfg === CUR.config && r === CUR.run}">${s ? badge(s, FINAL_TONE[s]) : '<span class="muted small">—</span>'}</button>`;
+        }).join("")).join("")}
+      </div>
+    </div>
+    <div id="run-detail" style="margin-top:16px"></div>`;
+  document.querySelectorAll(".cell").forEach(b => b.addEventListener("click", () => selectRun(b.dataset.config, b.dataset.run)));
+  selectRun(CUR.config, CUR.run);
+}
+async function selectRun(cfg, run) {
+  CUR.config = cfg; CUR.run = run;
+  document.querySelectorAll(".cell").forEach(b => b.setAttribute("aria-pressed", b.dataset.config === cfg && b.dataset.run === run));
+  const box = $("#run-detail");
+  if (!statusOf(CUR.case, cfg, run)) { box.innerHTML = `<div class="card empty">Tidak ada hasil untuk ${esc(cfg)} run ${run}.</div>`; return; }
+  box.innerHTML = `<div class="card muted">Memuat…</div>`;
+  let r;
+  try { r = await api(`/api/result?case=${encodeURIComponent(CUR.case)}&config=${cfg}&run=${run}`); }
+  catch (err) { box.innerHTML = `<div class="card err">${esc(err.message)}</div>`; return; }
+  const n = r.attempts.length;
+  box.innerHTML = `
+    <div class="card" style="margin-bottom:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+      <strong>${esc(CONFIG_LABEL[cfg])} · run ${run}</strong>${badge(r.final_status, FINAL_TONE[r.final_status])}
+      <span class="muted small">${n} percobaan${n > 1 ? ` (${n - 1} perbaikan)` : ""} · model ${esc(r.model)} · temperature ${r.temperature}</span>
+      <label class="small muted" style="margin-left:auto"><input type="checkbox" id="show-verified"> tampilkan juga yang VERIFIED</label>
+    </div>
+    <div class="timeline" id="attempts"></div>`;
+  const draw = () => {
+    const all = $("#show-verified").checked;
+    $("#attempts").innerHTML = r.attempts.map((a, i) => {
+      const bad = a.verdicts.filter(v => v.status === "UNSUPPORTED").length;
+      const ok = a.syntax_ok && !bad;
+      const head = `<div class="attempt-head"><strong>Percobaan ${i + 1}</strong>
+          ${a.syntax_ok ? badge("sintaks OK", "good") : badge("sintaks salah", "bad")}
+          ${counts(a.verdicts)}
+          ${i === n - 1 ? `<span class="muted small" style="margin-left:auto">hasil akhir</span>` : (ok ? "" : `<span class="muted small" style="margin-left:auto">ditolak rule engine</span>`)}</div>`;
+      const repair = a.repair_prompt ? `<div class="repair"><strong class="small">Pesan perbaikan dari rule engine → LLM</strong><pre>${esc(a.repair_prompt)}</pre></div>` : "";
+      return `${repair}<div class="attempt">${head}
+        ${a.syntax_ok ? "" : `<p class="err small">${esc(a.syntax_error)}</p>`}
+        ${codeBlock(a.code, a.verdicts)}
+        ${verdictTable(a.verdicts, {showAll: all})}
+        <details><summary>Balasan mentah LLM</summary><pre class="issues" style="border-color:var(--line-2)">${esc(a.response)}</pre></details>
+      </div>`;
+    }).join("");
+  };
+  $("#show-verified").addEventListener("change", draw);
+  draw();
+}
+
+/* ---------- METRIK ---------- */
+const pct = x => x == null ? "—" : (x * 100).toFixed(1) + "%";
+async function loadMetrics() {
+  const out = $("#metrics-out");
+  let d;
+  try { d = await api("/api/metrics"); } catch (err) { out.innerHTML = `<div class="card err">${esc(err.message)}</div>`; return; }
+  if (!d.metrics) { out.innerHTML = `<div class="card empty">Belum ada metrics.json. Jalankan <code>python eval/evaluate.py --results …</code>.</div>`; return; }
+  const ix = await INDEX_P.catch(() => null);
+  const m = d.metrics, C = m.configs, order = ["llm_only", "llm_context", "llm_kbs@first", "llm_kbs"].filter(k => C[k]);
+  const fp = d.manifest?.fingerprint || {};
+  const tiles = order.map(k => `<div class="card tile">
+      <div class="label">${esc(k)}</div>
+      <div class="big">${pct(C[k].hallucination_rate)}</div>
+      <div class="sub">halusinasi API · 95% CI ${pct(C[k].hallucination_rate_ci95?.[0])}–${pct(C[k].hallucination_rate_ci95?.[1])}</div>
+      <div class="sub">akurasi tugas (run 1): <strong>${pct(C[k].task_accuracy_run1)}</strong></div></div>`).join("");
+  const table = (name, title, note = "") => {
+    const rows = d.tables[name];
+    if (!rows?.length) return "";
+    const cols = Object.keys(rows[0]);
+    return `<div class="card"><h2>${esc(title)}</h2>${note}<div style="overflow-x:auto"><table><thead><tr>${cols.map((c, i) =>
+      `<th class="${i ? "num" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map((c, i) =>
+      `<td class="${i ? "num" : "api"}">${esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  };
+  const kbs = C.llm_kbs?.repairs, g = m.verifier_gold_t43;
+  out.innerHTML = `
+    <div class="tiles">${tiles}</div>
+    <div class="two">
+      <div class="card chart"><h2>Tingkat halusinasi API per konfigurasi</h2>
+        <p class="small muted" style="margin-top:-6px">Bagian simbol CTJS yang diputus UNSUPPORTED · garis = 95% CI bootstrap per kasus · n = ${m.n_results} hasil</p>
+        <div id="rate-chart"></div></div>
+      <div class="card"><h2>Ringkasan</h2>
+        <table><tbody>
+          <tr><td>Model</td><td class="api">${esc(fp.model || "?")}</td></tr>
+          <tr><td>Commit CTJS</td><td class="api">${esc(fp.ctjs_commit || "?")}</td></tr>
+          <tr><td>Hasil</td><td class="api">${esc(ix?.results_dir || "")} (${m.n_results} file)</td></tr>
+          ${kbs ? `<tr><td>Perbaikan llm_kbs</td><td>${kbs.needed} run butuh perbaikan, ${pct(kbs.fixed_share)} berhasil diperbaiki (rata-rata ${kbs.mean.toFixed(2)}, maks ${kbs.max})</td></tr>` : ""}
+          ${Object.entries(m.mcnemar_run1 || {}).map(([k, v]) => `<tr><td>McNemar ${esc(k.replace("llm_kbs_vs_", "kbs vs "))}</td>
+            <td>n=${v.n}, hanya kbs benar ${v.kbs_only_correct}, hanya pembanding benar ${v.base_only_correct}, <strong>p ${v.p_value < 0.001 ? "&lt; 0.001" : "= " + v.p_value.toFixed(3)}</strong></td></tr>`).join("")}
+          ${g ? `<tr><td>Verifier vs label jebakan (T43)</td><td>presisi ${g.precision.toFixed(2)}, recall ${g.recall.toFixed(2)} (TP ${g.tp}, FP ${g.fp}, FN ${g.fn})</td></tr>` : ""}
+          ${m.reference_false_positives ? `<tr><td>False positive pada solusi referensi</td><td>${m.reference_false_positives.total_unsupported} dari ${m.reference_false_positives.files} file</td></tr>` : ""}
+        </tbody></table></div>
+    </div><br>
+    ${table("summary", "Tabel ringkasan")}
+    ${table("final_status", "Status akhir per konfigurasi", '<p class="small muted" style="margin-top:-6px">Jumlah run (32 kasus × 3 run per konfigurasi).</p>')}
+    ${table("rule_violations", "Pelanggaran aturan per run", '<p class="small muted" style="margin-top:-6px">Rata-rata jumlah putusan UNSUPPORTED per run, menurut aturan yang memicunya.</p>')}
+    ${table("coverage_by_level", "Cakupan putusan per level kesulitan")}
+    ${table("mcnemar_run1", "Uji McNemar (run 1)")}
+    ${d.figures.length ? `<div class="card figs"><h2>Grafik dari eval/evaluate.py</h2><div class="two">${d.figures.map(f =>
+      `<figure style="margin:0"><img src="/api/figure?name=${encodeURIComponent(f)}" alt="${esc(f)}"><figcaption class="small muted api">${esc(f)}</figcaption></figure>`).join("")}</div></div>` : ""}`;
+  rateChart($("#rate-chart"), order.map(k => ({k, v: C[k].hallucination_rate, lo: C[k].hallucination_rate_ci95?.[0], hi: C[k].hallucination_rate_ci95?.[1]})));
+}
+function rateChart(el, data) {
+  const W = 560, rowH = 40, padL = 150, padR = 64, padT = 8, H = padT + data.length * rowH + 28;
+  const max = Math.max(0.05, ...data.map(d => d.hi ?? d.v)) * 1.08;
+  const x = v => padL + (v / max) * (W - padL - padR);
+  const step = max > 0.3 ? 0.1 : 0.05, ticks = [];
+  for (let t = 0; t <= max + 1e-9; t += step) ticks.push(+t.toFixed(2));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tingkat halusinasi per konfigurasi">`;
+  ticks.forEach(t => s += `<line x1="${x(t)}" x2="${x(t)}" y1="${padT}" y2="${H - 24}" stroke="var(--line)" stroke-width="1"/>
+    <text class="tick" x="${x(t)}" y="${H - 8}" text-anchor="middle">${Math.round(t * 100)}%</text>`);
+  data.forEach((d, i) => {
+    const y = padT + i * rowH, cy = y + rowH / 2, bh = 18;
+    const w = Math.max(0, x(d.v) - padL);
+    s += `<g class="bar" data-i="${i}">
+      <rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>
+      <text class="lbl" x="${padL - 10}" y="${cy + 4}" text-anchor="end">${esc(d.k)}</text>
+      <path d="M${padL},${cy - bh / 2} h${Math.max(0, w - 4)} a4,4 0 0 1 4,4 v${bh - 8} a4,4 0 0 1 -4,4 h-${Math.max(0, w - 4)} z" fill="var(--accent)"/>
+      ${d.lo != null ? `<line x1="${x(d.lo)}" x2="${x(d.hi)}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="${x(d.lo)}" x2="${x(d.lo)}" y1="${cy - 5}" y2="${cy + 5}" stroke="var(--ink)" stroke-width="1.5"/>
+        <line x1="${x(d.hi)}" x2="${x(d.hi)}" y1="${cy - 5}" y2="${cy + 5}" stroke="var(--ink)" stroke-width="1.5"/>` : ""}
+      <text class="val" x="${x(d.hi ?? d.v) + 8}" y="${cy + 4}">${pct(d.v)}</text></g>`;
+  });
+  el.innerHTML = s + `<line x1="${padL}" x2="${padL}" y1="${padT}" y2="${H - 24}" stroke="var(--ink-2)" stroke-width="1"/></svg>`;
+  const tip = $("#tip");
+  el.querySelectorAll(".bar").forEach(g => {
+    const d = data[g.dataset.i];
+    g.addEventListener("mousemove", e => {
+      tip.hidden = false; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 12 + "px";
+      tip.innerHTML = `<strong>${esc(CONFIG_LABEL[d.k] || d.k)}</strong><br>halusinasi ${pct(d.v)} · 95% CI ${pct(d.lo)}–${pct(d.hi)}`;
+    });
+    g.addEventListener("mouseleave", () => tip.hidden = true);
+  });
+}
+
+/* ---------- mulai ---------- */
+INDEX_P.then(ix => {
+  $("#meta").innerHTML = `model <strong>${esc(ix.model || "—")}</strong><br>${esc(ix.results_dir.split(/[\\/]/).slice(-2).join("/"))}`;
+}).catch(() => {});
+const startView = location.hash.slice(1);
+show(["check", "results", "metrics"].includes(startView) ? startView : "check");
+</script>
+</body>
+</html>

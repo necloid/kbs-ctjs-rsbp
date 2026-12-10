@@ -6,3 +6,4 @@ vendor/
 results/*
 !results/.gitkeep
 .pytest_cache/
+.playwright-mcp/
