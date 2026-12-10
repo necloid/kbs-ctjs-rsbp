@@ -4,178 +4,340 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KBS-CTJS</title>
+<meta name="claude:search" content="Local web interface for a knowledge-based system that checks LLM-written ChatTriggers JavaScript against a Prolog knowledge base. People paste code to get per-API verdicts with source evidence, browse experiment runs including the repair loop, and read hallucination metrics. Dark navy and ice-blue dashboard with an animated pipeline diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+/* VOICE work: a research demo shown to examiners, confident but exact
+   IDEA an inspection line: code travels LLM -> extractor -> rule engine, gets stamped, rejected code loops back
+   PICTURE the animated pipeline in the overview band; verdict stamps and the scan line in the checker
+   COLOUR ice #dff1f7 ground, ink #06222e bands, hot pink #ff2e7e for the KBS system and actions; status green/amber/brick
+   TYPE Space Grotesk (display, figures) + Inter (text); system mono for code
+   LAYOUT dark band with finding + pipeline full width, figures in one row beneath; tools as two columns, stacked under 900px */
 :root {
-  color-scheme: light;
-  --page: #f9f9f9; --surface: #ffffff; --surface-2: #f3f3f3; --line: #e7e7e7; --line-2: #d6d6d6;
-  --ink: #191919; --ink-2: #666666; --accent: #257de0; --accent-soft: #e8f1fc;
-  --good: #0aac23; --good-ink: #006c10; --good-soft: #e6f6e8;
-  --warn: #fbb315; --warn-ink: #7a5300; --warn-soft: #fff4da;
-  --bad: #dc3c3d; --bad-ink: #a32021; --bad-soft: #fde9e9;
-  --hl-bad: #fde9e9; --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  color-scheme: light dark;
+  --bg: light-dark(#dff1f7, #041a23);
+  --surface: light-dark(#ffffff, #0a2c3a);
+  --surface-2: light-dark(#eef8fb, #0e3646);
+  --line: light-dark(#bfdde7, #1b4b5c);
+  --line-2: light-dark(#93c3d2, #2a6175);
+  --ink: light-dark(#06222e, #e3f3f8);
+  --ink-2: light-dark(#3f5d69, #95b6c1);
+  --band: light-dark(#06222e, #021219);
+  --band-ink: #e3f3f8;
+  --band-ink-2: #8fb3bf;
+  --pink: #ff2e7e;
+  --pink-ink: light-dark(#c8105a, #ff74a8);
+  --pink-soft: light-dark(#ffe3ee, #3a1428);
+  --good: light-dark(#0a8a3a, #3ddc84); --good-soft: light-dark(#dcf5e5, #0d3324);
+  --warn: light-dark(#94600a, #f6c14b); --warn-soft: light-dark(#fff0cf, #3a2c0b);
+  --bad: light-dark(#c4302b, #ff7b72); --bad-soft: light-dark(#fde3e1, #401816);
+  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0b0b0b; --surface: #191919; --surface-2: #222222; --line: #303030; --line-2: #3d3d3d;
-    --ink: #efefef; --ink-2: #9c9c9c; --accent: #338ced; --accent-soft: #14273d;
-    --good: #0aac23; --good-ink: #5fd36f; --good-soft: #10291a;
-    --warn: #fbb315; --warn-ink: #fbc54d; --warn-soft: #2e2410;
-    --bad: #dc3c3d; --bad-ink: #f07a7b; --bad-soft: #351717; --hl-bad: #3a1a1a;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--ink); }
-header { display: flex; align-items: center; gap: 24px; padding: 0 24px; height: 56px; background: var(--surface);
-  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-header h1 { font-size: 16px; margin: 0; white-space: nowrap; }
-header h1 small { font-weight: 400; color: var(--ink-2); margin-left: 6px; }
-nav { display: flex; gap: 4px; height: 100%; }
-nav button { border: 0; background: none; color: var(--ink-2); font: inherit; font-weight: 500; padding: 0 14px;
-  border-bottom: 2px solid transparent; cursor: pointer; }
-nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-nav button:hover { color: var(--ink); }
-#meta { margin-left: auto; color: var(--ink-2); font-size: 12px; text-align: right; }
-main { padding: 20px 24px 48px; max-width: 1500px; margin: 0 auto; }
-.view[hidden] { display: none !important; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-.card + .card { margin-top: 16px; }
-.tiles > .card, .two > .card, .check-grid > .card, .results-grid > .card { margin-top: 0; }
-h2 { font-size: 15px; margin: 0 0 10px; }
-h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-.muted { color: var(--ink-2); }
-.small { font-size: 12px; }
-button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 18px; font: inherit;
-  font-weight: 600; cursor: pointer; }
-button.primary:disabled { opacity: .6; cursor: wait; }
-button.link { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 0; text-align: left; }
-button.link:hover { text-decoration: underline; }
-select, input[type=search] { font: inherit; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 6px;
-  background: var(--surface); color: var(--ink); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 Inter, "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
 code, pre, textarea, .api, .code, .snippet { font-family: var(--mono); font-variant-ligatures: none; }
-code, pre, textarea { font-size: 13px; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
 
-/* badges: warna selalu bersama ikon + teks */
-.badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px;
-  font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
-.badge.good { background: var(--good-soft); color: var(--good-ink); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
-.badge.warn { background: var(--warn-soft); color: var(--warn-ink); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
-.badge.bad { background: var(--bad-soft); color: var(--bad-ink); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
-.badge.neutral { background: var(--surface-2); color: var(--ink-2); border-color: var(--line); }
+/* header */
+header { position: sticky; top: 0; z-index: 10; background: var(--band); color: var(--band-ink); display: flex; align-items: center; gap: 28px;
+  padding: 0 max(3vw, 16px); height: 60px; border-bottom: 1px solid #12394a; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -.01em; white-space: nowrap; }
+.brand svg { flex: none; }
+nav { display: flex; gap: 2px; height: 100%; position: relative; }
+nav button { border: 0; background: none; color: var(--band-ink-2); font-weight: 600; padding: 0 14px; cursor: pointer; transition: color .2s; height: 100%; }
+nav button:hover, nav button[aria-selected="true"] { color: #fff; }
+#nav-ink { position: absolute; bottom: 0; height: 3px; background: var(--pink); border-radius: 3px 3px 0 0; transition: left .35s var(--ease), width .35s var(--ease); }
+#meta { margin-left: auto; color: var(--band-ink-2); font-size: 12.5px; text-align: right; white-space: nowrap; }
+#meta strong { color: var(--band-ink); font-weight: 600; }
 
-/* cek kode */
-.check-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
-.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-textarea#code { width: 100%; min-height: 420px; resize: vertical; padding: 12px; border: 1px solid var(--line-2);
-  border-radius: 8px; background: var(--surface-2); color: var(--ink); line-height: 1.55; tab-size: 2; }
-.banner { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; }
-.banner.good { background: var(--good-soft); } .banner.warn { background: var(--warn-soft); } .banner.bad { background: var(--bad-soft); }
-.banner strong { font-size: 15px; }
-.counts { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.issues { background: var(--surface-2); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 6px;
-  white-space: pre-wrap; margin: 0; }
+main { padding: 24px max(3vw, 16px) 64px; max-width: 1480px; margin: 0 auto; }
+.view[hidden] { display: none !important; }
+.view.enter { animation: viewIn .45s var(--ease) both; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(10px); } }
+.rise { animation: rise .55s var(--ease) both; animation-delay: var(--d, 0ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 
-/* tabel verdict */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.stack-gap > * + * { margin-top: 16px; }
+h2 { font-family: var(--display); font-size: 19px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 10px; line-height: 1.2; }
+h3 { font-size: 13.5px; margin: 0 0 8px; color: var(--ink-2); font-weight: 600; }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.btn { border: 0; border-radius: 10px; padding: 10px 20px; font-weight: 700; cursor: pointer; background: var(--pink); color: #fff;
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--pink) 80%, transparent); transition: transform .15s, box-shadow .2s, filter .2s; }
+.btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { cursor: wait; filter: saturate(.6); }
+.btn.ghost { background: transparent; color: var(--pink-ink); box-shadow: inset 0 0 0 1.5px currentColor; }
+.link { border: 0; background: none; color: var(--pink-ink); cursor: pointer; padding: 0; text-align: left; font-weight: 600; }
+.link:hover { text-decoration: underline; }
+select, input[type=search] { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); }
+
+/* badges: colour always with icon + text */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.badge.good { background: var(--good-soft); color: var(--good); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+.badge.neutral { background: var(--surface-2); color: var(--ink-2); }
+.stamp { animation: stamp .5s var(--ease) both; animation-delay: var(--d, 0ms); }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-8deg); } 60% { opacity: 1; transform: scale(.94) rotate(1deg); } 100% { transform: none; } }
+
+/* ===== overview ===== */
+.hero { background: var(--band); color: var(--band-ink); border-radius: 20px; padding: clamp(22px, 3.2vw, 40px); position: relative; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 80% at 100% 0%, color-mix(in srgb, var(--pink) 22%, transparent), transparent 70%); pointer-events: none; }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: end; position: relative; }
+.hero h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 4vw, 50px); line-height: 1.05; letter-spacing: -.025em; margin: 0; }
+.hero h1 .from { color: var(--band-ink-2); }
+.hero h1 .to { color: var(--pink); }
+.hero p { color: var(--band-ink-2); margin: 12px 0 0; max-width: 60ch; }
+.hero-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; position: relative; }
+.hfig { background: #0c3242; border: 1px solid #1a4a5c; border-radius: 12px; padding: 12px 14px; }
+.hfig .n { font-family: var(--display); font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hfig .l { font-size: 12.5px; color: var(--band-ink-2); }
+.hfig.hot .n { color: var(--pink); }
+.pipe { position: relative; height: 200px; margin-top: 30px; }
+.card-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 14px; }
+.card-head h2 { margin: 0; }
+.pipe svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pipe .st rect { fill: #0c3242; stroke: #2a6175; stroke-width: 1.5; }
+.pipe .st.engine rect { stroke: var(--pink); stroke-width: 2; }
+.pipe .t1 { font: 700 15px var(--display); fill: #fff; }
+.pipe .t2 { font: 500 13px Inter, sans-serif; fill: #8fb3bf; }
+.pipe .rail { stroke: #2a6175; stroke-width: 2; fill: none; stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
+.pipe .loop { stroke: var(--pink); stroke-width: 2; fill: none; stroke-dasharray: 6 6; animation: dash 1.2s linear infinite reverse; opacity: .9; }
+.pipe .lbl { font: 600 13px Inter, sans-serif; fill: var(--pink); paint-order: stroke; stroke: var(--band); stroke-width: 5px; }
+@keyframes dash { to { stroke-dashoffset: -12; } }
+.legend-row { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; color: var(--band-ink-2); position: relative; }
+.legend-row i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+.ov-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.cfg-rows { display: grid; gap: 14px; margin-top: 6px; }
+.cfg-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 64px; gap: 12px; align-items: center; }
+.cfg-row .name { font-weight: 600; font-size: 14px; line-height: 1.25; }
+.cfg-row .name small { display: block; font-weight: 400; color: var(--ink-2); font-family: var(--mono); font-size: 12px; }
+.track { position: relative; height: 26px; background: var(--surface-2); border-radius: 7px; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 7px; background: var(--line-2); transition: width 1.1s var(--ease); }
+.fill.hot { background: var(--pink); }
+.ci { position: absolute; top: 50%; height: 2px; background: var(--ink); opacity: 0; transition: opacity .4s .9s; }
+.ci::before, .ci::after { content: ""; position: absolute; top: -5px; width: 2px; height: 12px; background: var(--ink); }
+.ci::before { left: 0; } .ci::after { right: 0; }
+.go .ci { opacity: .75; }
+.cfg-row .v { font-family: var(--display); font-weight: 700; font-size: 18px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.axis { display: flex; justify-content: space-between; margin: 4px 76px 0 182px; font-size: 12px; color: var(--ink-2); }
+.facts { display: grid; gap: 0; }
+.fact { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.fact:first-child { border-top: 0; padding-top: 2px; }
+.fact .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--pink-soft); color: var(--pink-ink); font: 700 17px var(--display); }
+.fact b { font-family: var(--display); }
+
+/* ===== check ===== */
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.editor { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); border: 1px solid var(--line-2); border-radius: 12px;
+  background: var(--surface-2); overflow: hidden; height: 460px; }
+.gutter { padding: 12px 0; text-align: right; color: var(--ink-2); font: 13px/1.6 var(--mono); user-select: none; overflow: hidden; background: color-mix(in srgb, var(--line) 35%, transparent); }
+.gutter div { padding-right: 10px; position: relative; }
+.gutter div.bad { color: var(--bad); font-weight: 700; }
+.gutter div.bad::before, .gutter div.warn::before { content: ""; position: absolute; left: 6px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--bad); }
+.gutter div.warn::before { background: var(--warn); }
+textarea#code { border: 0; outline: 0; resize: none; padding: 12px; background: transparent; color: var(--ink); font-size: 13px; line-height: 1.6; tab-size: 2; white-space: pre; overflow: auto; }
+.scan { position: absolute; left: 0; right: 0; top: 0; height: 64px; pointer-events: none; opacity: 0;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--pink) 22%, transparent) 85%, var(--pink) 100%); }
+.editor.busy .scan { opacity: 1; animation: scan 1.1s var(--ease) infinite; }
+@keyframes scan { from { transform: translateY(-64px); } to { transform: translateY(460px); } }
+.verdict-head { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.verdict-head.good { background: var(--good-soft); } .verdict-head.warn { background: var(--warn-soft); } .verdict-head.bad { background: var(--bad-soft); }
+.verdict-head .big { font: 700 21px/1.15 var(--display); letter-spacing: -.01em; }
+.verdict-head .seal { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font: 700 24px var(--display); color: #fff; flex: none; }
+.verdict-head.good .seal { background: var(--good); } .verdict-head.warn .seal { background: var(--warn); } .verdict-head.bad .seal { background: var(--bad); }
+.tally { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.issues { background: var(--band); color: var(--band-ink); padding: 12px 14px; border-radius: 10px; white-space: pre-wrap; margin: 0 0 16px; font-size: 12.5px; position: relative; }
+.empty { padding: 48px 20px; text-align: center; color: var(--ink-2); }
+.empty svg { display: block; margin: 0 auto 14px; }
+
+/* verdict table */
+.scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-tr.v-bad td { background: color-mix(in srgb, var(--bad-soft) 70%, transparent); }
-.api { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
-button.src { white-space: nowrap; }
-.snippet { margin: 4px 0 8px; background: var(--surface-2); border-radius: 6px; padding: 8px 0; overflow-x: auto; }
-.snippet .ln { display: inline-block; width: 46px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
-.snippet div { white-space: pre; font-family: var(--mono); font-size: 12px; padding: 0 10px 0 0; }
-.snippet div.hit { background: var(--accent-soft); font-weight: 600; }
-.snippet .path { font-size: 11.5px; color: var(--ink-2); padding: 0 12px 6px; font-family: var(--mono); }
+tbody tr.rise { animation-duration: .45s; }
+tr.v-bad td { background: color-mix(in srgb, var(--bad-soft) 75%, transparent); }
+tr.v-bad td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+.api { font-size: 12.5px; overflow-wrap: anywhere; }
+td .api { min-width: 170px; }
+button.src { white-space: nowrap; font-family: var(--mono); font-size: 12px; }
+.snippet { margin: 6px 0 8px; background: var(--band); color: var(--band-ink); border-radius: 8px; padding: 8px 0; overflow-x: auto; animation: rise .35s var(--ease) both; }
+.snippet .ln { display: inline-block; width: 46px; padding-right: 10px; text-align: right; color: var(--band-ink-2); user-select: none; }
+.snippet div { white-space: pre; font-size: 12px; padding-right: 10px; }
+.snippet div.hit { background: color-mix(in srgb, var(--pink) 28%, transparent); }
+.snippet .path { font-size: 11.5px; color: var(--band-ink-2); padding: 0 12px 6px; white-space: normal; overflow-wrap: anywhere; }
 
-/* kode dengan nomor baris */
-.code { background: var(--surface-2); border-radius: 8px; padding: 8px 0; overflow-x: auto; margin: 0 0 10px; }
-.code div { white-space: pre; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; padding-right: 12px; }
+/* code blocks */
+.code { background: var(--surface-2); border-radius: 10px; padding: 8px 0; overflow-x: auto; margin: 0 0 12px; }
+.code div { white-space: pre; font-size: 12.5px; line-height: 1.6; padding-right: 12px; }
 .code .ln { display: inline-block; width: 40px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
-.code div.bad { background: var(--hl-bad); box-shadow: inset 3px 0 0 var(--bad); }
+.code div.bad { background: var(--bad-soft); box-shadow: inset 3px 0 0 var(--bad); }
 
-/* hasil */
-.results-grid { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: start; }
-.case-list { max-height: calc(100vh - 210px); overflow-y: auto; margin: 0 -16px -16px; }
-.case-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 16px;
-  border-top: 1px solid var(--line); cursor: pointer; width: 100%; background: none; border-left: 0; border-right: 0;
-  border-bottom: 0; text-align: left; color: inherit; font: inherit; }
+/* ===== results ===== */
+.res-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+.side { position: sticky; top: 76px; }
+.filters { display: grid; gap: 8px; margin-bottom: 10px; }
+.filters label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+.case-list { max-height: calc(100vh - 300px); overflow-y: auto; margin: 0 -18px -18px; padding-bottom: 6px; }
+.case-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 18px; width: 100%;
+  background: none; border: 0; border-top: 1px solid var(--line); text-align: left; cursor: pointer; transition: background .2s; position: relative; }
 .case-row:hover { background: var(--surface-2); }
-.case-row[aria-current="true"] { background: var(--accent-soft); }
-.case-row .id { font-weight: 600; font-family: var(--mono); font-size: 13px; }
-.mini { display: grid; grid-template-columns: repeat(3, 16px); gap: 2px; }
-.mini span { width: 16px; height: 16px; border-radius: 3px; font-size: 10px; line-height: 16px; text-align: center;
-  color: #fff; font-weight: 700; }
-.mini .good { background: var(--good); } .mini .warn { background: var(--warn); color: #0b0b0b; }
-.mini .bad { background: var(--bad); } .mini .none { background: var(--line); color: var(--ink-2); }
-.mini-legend { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.mini-legend .mini { display: inline-grid; grid-template-columns: 16px; }
-.filters { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.filters label { display: flex; gap: 6px; align-items: center; }
-.req { font-size: 15px; margin: 4px 0 10px; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { font-family: var(--mono); font-size: 12px; padding: 1px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
-.chip.forbid { text-decoration: line-through; color: var(--bad-ink); }
-.matrix { display: grid; grid-template-columns: 120px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; margin-top: 12px; }
-.matrix .hd { font-size: 12px; color: var(--ink-2); font-weight: 600; }
-.cell { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--surface); cursor: pointer;
-  display: flex; justify-content: space-between; align-items: center; gap: 6px; font: inherit; color: inherit; }
-.cell:hover { border-color: var(--line-2); background: var(--surface-2); }
-.cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.timeline { position: relative; }
-.attempt { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--surface); }
-.attempt-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-.attempt-head strong { font-size: 14px; }
-.repair { margin: 10px 0 10px 24px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft);
-  border-radius: 0 8px 8px 0; }
-.repair pre { margin: 6px 0 0; white-space: pre-wrap; font-size: 12.5px; }
-details summary { cursor: pointer; color: var(--ink-2); font-size: 12.5px; margin: 6px 0; }
+.case-row[aria-current="true"] { background: var(--pink-soft); }
+.case-row[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--pink); }
+.case-row .id { font: 600 14px var(--mono); }
+.case-row .req { font-size: 12.5px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.mini { display: grid; grid-template-columns: repeat(3, 15px); gap: 2px; }
+.mini span { width: 15px; height: 15px; border-radius: 4px; font-size: 9.5px; line-height: 15px; text-align: center; color: #fff; font-weight: 800; }
+.mini .good { background: var(--good); } .mini .warn { background: var(--warn); } .mini .bad { background: var(--bad); }
+.mini .none { background: var(--line); }
+.case-row:hover .mini span { animation: pop .35s var(--ease) both; }
+.case-row:hover .mini span:nth-child(3n+2) { animation-delay: 30ms; } .case-row:hover .mini span:nth-child(3n) { animation-delay: 60ms; }
+@keyframes pop { 50% { transform: scale(1.25); } }
+.keyline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 4px; }
+.req-big { font: 600 clamp(19px, 2vw, 24px)/1.25 var(--display); letter-spacing: -.01em; margin: 6px 0 12px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.chip { font: 12.5px var(--mono); padding: 2px 9px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line); }
+.chip.forbid { text-decoration: line-through; color: var(--bad); background: var(--bad-soft); border-color: transparent; }
+.matrix { display: grid; grid-template-columns: 150px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; margin-top: 16px; }
+.matrix .hd { font-size: 12.5px; color: var(--ink-2); font-weight: 600; align-self: center; }
+.cell { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); cursor: pointer; display: flex; align-items: center;
+  transition: transform .15s, border-color .2s, box-shadow .2s; }
+.cell:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--line-2); }
+.cell[aria-pressed="true"] { border-color: var(--pink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pink) 35%, transparent); }
+.cell:disabled { cursor: default; opacity: .5; }
+.runbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.runbar strong { font-family: var(--display); font-size: 17px; }
+.steps { position: relative; padding-left: 34px; }
+.steps::before { content: ""; position: absolute; left: 13px; top: 18px; bottom: 18px; width: 2px; background: var(--line-2); }
+.step { position: relative; }
+.step + .step { margin-top: 14px; }
+.step .dot { position: absolute; left: -34px; top: 14px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 13px var(--display); color: #fff; background: var(--ink-2); box-shadow: 0 0 0 4px var(--bg); }
+.step.good .dot { background: var(--good); } .step.bad .dot { background: var(--bad); } .step.warn .dot { background: var(--warn); }
+.step.repair .dot { background: var(--pink); }
+.repair-card { background: var(--band); color: var(--band-ink); border-radius: 12px; padding: 12px 14px; }
+.repair-card strong { color: var(--pink); font-family: var(--display); }
+.repair-card pre { margin: 6px 0 0; white-space: pre-wrap; font-size: 12.5px; }
+.att-head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.att-head strong { font-family: var(--display); font-size: 16px; margin-right: 4px; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin-top: 8px; }
+details.card { padding: 12px 18px; }
+details.card summary { margin: 0; color: var(--ink); }
+.stack-gap > details.card + details.card { margin-top: 8px; }
+details pre { background: var(--surface-2); padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; font-size: 12.5px; }
 
-/* metrik */
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.tile .label { font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
-.tile .big { font-size: 30px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.tile .sub { font-size: 12px; color: var(--ink-2); }
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-.chart svg { width: 100%; height: auto; display: block; }
-.chart .tick { font-size: 11px; fill: var(--ink-2); }
-.chart .lbl { font-size: 12px; fill: var(--ink); font-family: var(--mono); }
-.chart .val { font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
-.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); padding: 6px 10px;
-  border-radius: 6px; font-size: 12px; z-index: 20; white-space: nowrap; }
-.figs img { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.err { color: var(--bad-ink); }
-.empty { padding: 40px; text-align: center; color: var(--ink-2); }
+/* ===== metrics ===== */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.tile { position: relative; overflow: hidden; }
+.tile.hot { background: var(--band); color: var(--band-ink); border-color: var(--band); }
+.tile.hot .sub, .tile.hot .label { color: var(--band-ink-2); }
+.tile .label { font: 600 13px var(--mono); color: var(--ink-2); }
+.tile .bigv { font: 700 clamp(32px, 3.4vw, 42px)/1.05 var(--display); letter-spacing: -.02em; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.tile.hot .bigv { color: var(--pink); }
+.tile .sub { font-size: 12.5px; color: var(--ink-2); }
+.spark { height: 6px; border-radius: 6px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+.tile.hot .spark { background: #12394a; }
+.spark i { display: block; height: 100%; width: 0; background: var(--line-2); border-radius: 6px; transition: width 1.1s var(--ease); }
+.tile.hot .spark i { background: var(--pink); }
+.stackbar { display: flex; height: 30px; border-radius: 8px; overflow: hidden; gap: 2px; background: var(--surface); }
+.stackbar span { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden;
+  width: 0; transition: width 1s var(--ease); }
+.stackbar .good { background: var(--good); } .stackbar .warn { background: var(--warn); } .stackbar .bad { background: var(--bad); } .stackbar .rep { background: color-mix(in srgb, var(--bad) 60%, var(--pink)); }
+.st-rows { display: grid; gap: 12px; }
+.st-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; }
+.keys { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-top: 12px; }
+.keys i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.heat td.h { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; border-radius: 6px; }
+.heat { border-collapse: separate; border-spacing: 3px; }
+.heat th, .heat td { border: 0; }
+.heat td.api { white-space: nowrap; overflow-wrap: normal; }
+.kv td:first-child { color: var(--ink-2); width: 42%; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 12px; }
+.figs img { max-width: 100%; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.err { color: var(--bad); }
+.tip { position: fixed; pointer-events: none; background: var(--band); color: var(--band-ink); padding: 7px 11px; border-radius: 8px; font-size: 12.5px; z-index: 30; white-space: nowrap; }
+
 @media (max-width: 1000px) {
-  .check-grid, .results-grid, .two { grid-template-columns: 1fr; }
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two, .res-grid, .ov-grid, .hero-top { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; }
+  .case-list { max-height: 360px; }
+}
+@media (max-width: 700px) {
+  header { gap: 10px; height: auto; flex-wrap: wrap; padding-top: 10px; }
+  nav { height: 44px; width: 100%; overflow-x: auto; }
+  #meta { display: none; }
+  .cfg-row, .st-row { grid-template-columns: minmax(0, 1fr) 56px; }
+  .cfg-row .name, .st-row .name { grid-column: 1 / -1; }
+  .st-row { grid-template-columns: minmax(0, 1fr); }
+  .axis { margin: 4px 68px 0 0; }
+  .matrix { grid-template-columns: 90px repeat(3, minmax(0, 1fr)); }
+  .cell .badge { font-size: 0; padding: 4px 7px; } .cell .badge::first-letter { font-size: 13px; }
+  .editor { height: 340px; }
+  .pipe { height: 520px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
 <body>
 <header>
-  <h1>KBS-CTJS <small>verifikasi API ChatTriggers 3.x</small></h1>
-  <nav role="tablist">
-    <button role="tab" data-view="check" aria-selected="true">Cek kode</button>
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="#ff2e7e"/><path d="M7 13.5l4 4 8-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    KBS-CTJS
+  </div>
+  <nav role="tablist" id="nav">
+    <button role="tab" data-view="overview" aria-selected="true">Ikhtisar</button>
+    <button role="tab" data-view="check" aria-selected="false">Cek kode</button>
     <button role="tab" data-view="results" aria-selected="false">Hasil eksperimen</button>
     <button role="tab" data-view="metrics" aria-selected="false">Metrik</button>
+    <span id="nav-ink"></span>
   </nav>
   <div id="meta"></div>
 </header>
 <main>
 
+<!-- ================= IKHTISAR ================= -->
+<section class="view" id="view-overview">
+  <div class="hero">
+    <div class="hero-figs" id="hero-figs"></div>
+    <div class="pipe" id="pipe" aria-label="Alur sistem: permintaan, LLM, extractor, rule engine, putusan, dengan loop perbaikan dari rule engine ke LLM"></div>
+    <div class="legend-row"><span><i style="background:#3ddc84"></i>lolos</span><span><i style="background:#ff2e7e"></i>ditolak → perbaikan</span></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-head"><h2>Halusinasi API</h2><span class="muted small">garis = 95% CI</span>
+      <button class="btn ghost" id="go-demo" style="margin-left:auto">Contoh perbaikan: trigger-02</button></div>
+    <div class="cfg-rows" id="ov-bars"></div>
+    <div class="axis" id="ov-axis"></div>
+  </div>
+</section>
+
 <!-- ================= CEK KODE ================= -->
-<section class="view" id="view-check">
-  <div class="check-grid">
+<section class="view" id="view-check" hidden>
+  <div class="two">
     <div class="card">
-      <h2>Kode JavaScript (modul CTJS)</h2>
+      <h2>Kode JavaScript</h2>
       <div class="toolbar">
         <select id="examples" aria-label="Contoh kode"><option value="">Muat contoh…</option></select>
-        <button class="primary" id="run-check">Periksa</button>
-        <span class="muted small">Ctrl+Enter. Kode tidak dijalankan: hanya <code>node --check</code> + rule engine.</span>
+        <button class="btn" id="run-check" title="Ctrl+Enter">Periksa</button>
       </div>
-      <textarea id="code" spellcheck="false">register("chat", (event) => {
+      <div class="editor" id="editor">
+        <div class="gutter" id="gutter" aria-hidden="true"></div>
+        <textarea id="code" spellcheck="false" aria-label="Kode JavaScript">register("chat", (event) => {
   const msg = ChatLib.getChatMessage(event);
   ChatLib.chat("&a" + msg);
 }).setCriteria("Hello ${name}");
@@ -184,26 +346,30 @@ register("renderOverlay", () => {
   Renderer.drawStringWithShadow("Hi", 5, 5);
 });
 </textarea>
+        <div class="scan"></div>
+      </div>
     </div>
     <div class="card" id="check-out">
-      <div class="empty">Tekan <strong>Periksa</strong> untuk melihat putusan rule engine untuk setiap pemakaian API.</div>
+      <div class="empty">
+        <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2" stroke-dasharray="5 6"/><path d="M24 37l8 8 16-18" stroke="#ff2e7e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Belum diperiksa
+      </div>
     </div>
   </div>
 </section>
 
 <!-- ================= HASIL ================= -->
 <section class="view" id="view-results" hidden>
-  <div class="results-grid">
-    <div class="card">
+  <div class="res-grid">
+    <div class="card side">
       <div class="filters">
         <input type="search" id="case-search" placeholder="Cari id atau permintaan…" aria-label="Cari kasus">
         <select id="case-cat" aria-label="Kategori"><option value="">Semua kategori</option></select>
-        <label class="small"><input type="checkbox" id="only-repaired"> Hanya kasus yang memicu perbaikan (llm_kbs)</label>
+        <label><input type="checkbox" id="only-repaired"> Ada perbaikan</label>
       </div>
-      <div class="mini-legend small muted" id="mini-legend"></div>
       <div class="case-list" id="case-list"></div>
     </div>
-    <div id="case-detail"><div class="card empty">Pilih kasus di kiri.</div></div>
+    <div id="case-detail"><div class="card empty">Memuat…</div></div>
   </div>
 </section>
 
@@ -215,23 +381,22 @@ register("renderOverlay", () => {
 <div class="tip" id="tip" hidden></div>
 
 <script>
+{
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const api = async (path, opts) => {
   const r = await fetch(path, opts);
   const j = await r.json().catch(() => ({error: r.statusText}));
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 };
-const CONFIG_LABEL = {llm_only: "LLM saja", llm_context: "LLM + konteks KB", llm_kbs: "LLM + KBS (perbaikan)", "llm_kbs@first": "LLM + KBS, sebelum perbaikan"};
+const CONFIG_LABEL = {llm_only: "LLM saja", llm_context: "LLM + konteks KB", llm_kbs: "LLM + KBS", "llm_kbs@first": "LLM + KBS, sebelum perbaikan"};
 const ICON = {good: "✓", warn: "?", bad: "✕", neutral: "·"};
-
 const VERDICT_TONE = {VERIFIED: "good", UNRESOLVED: "warn", UNSUPPORTED: "bad"};
 const FINAL_TONE = {SUCCESS: "good", UNRESOLVED_API: "warn", VALIDATION_FAILED: "bad", MAX_REPAIRS_EXCEEDED: "bad", FAILED: "bad"};
-const FINAL_LABEL = {SUCCESS: "SUCCESS", UNRESOLVED_API: "UNRESOLVED_API", VALIDATION_FAILED: "VALIDATION_FAILED",
-  MAX_REPAIRS_EXCEEDED: "MAX_REPAIRS_EXCEEDED", FAILED: "FAILED"};
-const badge = (text, tone) => `<span class="badge ${tone}">${ICON[tone] || ""} ${esc(text)}</span>`;
+const badge = (text, tone, cls = "") => `<span class="badge ${tone} ${cls}">${ICON[tone] || ""} ${esc(text)}</span>`;
 const REASON = {  // reason dari kb/rules.pl
   member_found: "member ada di kelas atau induknya", builtin_trigger: "trigger bawaan", custom_trigger: "custom trigger di kode ini",
   modifier_found: "modifier trigger valid", known_class: "kelas CTJS", known_global: "global CTJS",
@@ -243,169 +408,282 @@ const REASON = {  // reason dari kb/rules.pl
 };
 const reasonText = r => {
   if (!r) return "";
-  if (r.startsWith("arg_count(")) return "jumlah argumen salah: " + r.slice(10, -1);
-  return REASON[r] ? `${REASON[r]} <span class="muted small">(${esc(r)})</span>` : esc(r);
+  if (r.startsWith("arg_count(")) return "jumlah argumen salah: " + esc(r.slice(10, -1));
+  return REASON[r] ? `<span title="${esc(r)}">${REASON[r]}</span>` : esc(r);
 };
-function symbol(u) {
-  if (u.kind === "call") return `${u.owner ?? "?"}.${u.member}${u.arg_count == null ? "" : "(" + u.arg_count + " arg)"}`;
-  if (u.kind === "chain") return `register("${u.owner}").${u.member}`;
-  if (u.kind === "trigger") return `register("${u.member}")`;
-  return u.member;
-}
+const symbol = u => u.kind === "call" ? `${u.owner ?? "?"}.${u.member}${u.arg_count == null ? "" : "(" + u.arg_count + " arg)"}`
+  : u.kind === "chain" ? `register("${u.owner}").${u.member}` : u.kind === "trigger" ? `register("${u.member}")` : u.member;
 const KIND = {call: "panggilan", chain: "modifier", trigger: "trigger", class_ref: "kelas/global", java_access: "Java"};
+const pct = (x, d = 1) => x == null ? "—" : (x * 100).toFixed(d) + "%";
 
-/* ---------- tabel verdict + bukti source ---------- */
-function verdictTable(verdicts, {showAll = true} = {}) {
-  const rows = verdicts.map((v, i) => ({v, i})).filter(({v}) => showAll || v.status !== "VERIFIED");
+function countUp(el, to, fmt, ms = 1100) {
+  if (REDUCED) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const later = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+const INDEX_P = api("/api/index");
+const METRICS_P = api("/api/metrics");
+let INDEX = null;
+
+/* ---------- tabs ---------- */
+const VIEWS = ["overview", "check", "results", "metrics"];
+const loaded = {};
+function moveInk() {
+  const b = $(`nav button[aria-selected="true"]`), ink = $("#nav-ink");
+  if (b) { ink.style.left = b.offsetLeft + 10 + "px"; ink.style.width = b.offsetWidth - 20 + "px"; }
+}
+function show(view, opts = {}) {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
+  document.querySelectorAll(".view").forEach(s => {
+    const on = s.id === "view-" + view;
+    s.hidden = !on;
+    if (on) { s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); }
+  });
+  moveInk();
+  if (!loaded[view]) { loaded[view] = true; ({overview: loadOverview, results: loadResults, metrics: loadMetrics}[view] || (() => {}))(opts); }
+  else if (view === "results" && opts.caseId) selectCase(opts.caseId, opts);
+  history.replaceState(null, "", "#" + view);
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+addEventListener("resize", moveInk);
+document.fonts?.ready.then(moveInk);
+
+/* ---------- verdict table + source evidence ---------- */
+function verdictTable(verdicts, {showAll = true, animate = false} = {}) {
+  const rows = verdicts.filter(v => showAll || v.status !== "VERIFIED");
   if (!rows.length) return `<p class="muted small">Tidak ada pemakaian API ${showAll ? "" : "yang bermasalah "}terdeteksi.</p>`;
-  return `<table><thead><tr><th class="num">Baris</th><th>API</th><th>Putusan</th><th>Aturan · alasan</th><th>Bukti</th></tr></thead><tbody>` +
-    rows.map(({v}) => {
-      const tone = VERDICT_TONE[v.status] || "neutral";
+  return `<div class="scroll"><table><thead><tr><th class="num">Baris</th><th>API</th><th>Putusan</th><th>Aturan</th><th>Bukti</th></tr></thead><tbody>` +
+    rows.map((v, i) => {
+      const tone = VERDICT_TONE[v.status] || "neutral", d = animate ? `style="--d:${120 + i * 55}ms"` : "";
       const ev = (v.evidence || []).map(e => e.file.startsWith("<") || e.file.startsWith("docs/")
-          ? `<div class="small muted api">${esc(e.file)}:${e.line}</div>`
-          : `<div><button class="link small api src" data-file="${esc(e.file)}" data-line="${e.line}" title="${esc(e.fact)}">${esc(e.file.split("/").pop())}:${e.line}</button></div>`
+          ? `<div class="small muted api">${esc(e.file)}:${esc(e.line)}</div>`
+          : `<div><button class="link src" data-file="${esc(e.file)}" data-line="${esc(e.line)}" title="${esc(e.fact)}">${esc(e.file.split("/").pop())}:${esc(e.line)}</button></div>`
         ).join("") || '<span class="muted small">—</span>';
       const repl = v.replacement ? `<div class="small">Pengganti: <code>${esc(v.replacement)}</code></div>` : "";
       const ht = v.hallucination_type ? ` <span class="badge neutral">${esc(v.hallucination_type)}</span>` : "";
-      return `<tr class="${v.status === "UNSUPPORTED" ? "v-bad" : ""}">
-        <td class="num">${v.usage.line ?? "?"}</td>
-        <td><div class="api">${esc(symbol(v.usage))}</div><div class="small muted">${KIND[v.usage.kind] || v.usage.kind}</div></td>
-        <td>${badge(v.status, tone)}${ht}</td>
+      return `<tr class="${v.status === "UNSUPPORTED" ? "v-bad" : ""} ${animate ? "rise" : ""}" ${d}>
+        <td class="num">${esc(v.usage.line ?? "?")}</td>
+        <td><div class="api">${esc(symbol(v.usage))}</div></td>
+        <td>${badge(v.status, tone, animate ? "stamp" : "")}${ht}</td>
         <td><strong>${esc(v.rule)}</strong> · ${reasonText(v.reason)}${repl}</td>
         <td>${ev}</td></tr>`;
-    }).join("") + "</tbody></table>";
+    }).join("") + "</tbody></table></div>";
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button.src");
   if (!b) return;
-  const cell = b.closest("td");
-  const open = cell.querySelector(`.snippet[data-key="${CSS.escape(b.dataset.file + ":" + b.dataset.line)}"]`);
-  if (open) { open.remove(); return; }
+  const key = b.dataset.file + ":" + b.dataset.line, tr = b.closest("tr");
+  const next = tr.nextElementSibling;
+  if (next?.classList.contains("snip-row")) { const same = next.dataset.key === key; next.remove(); if (same) return; }
+  const row = document.createElement("tr");
+  row.className = "snip-row"; row.dataset.key = key;
   try {
-    const s = await api(`/api/source?file=${encodeURIComponent(b.dataset.file)}&line=${b.dataset.line}`);
-    const div = document.createElement("div");
-    div.className = "snippet"; div.dataset.key = b.dataset.file + ":" + b.dataset.line;
-    div.innerHTML = `<div class="path">vendor/ctjs/${esc(s.file)}</div>` + s.lines.map(([n, t]) =>
-      `<div class="${n === s.line ? "hit" : ""}"><span class="ln">${n}</span>${esc(t)}</div>`).join("");
-    b.parentElement.after(div);
-  } catch (err) { b.insertAdjacentHTML("afterend", `<div class="err small">source tidak tersedia (${esc(err.message)})</div>`); }
+    const s = await api(`/api/source?file=${encodeURIComponent(b.dataset.file)}&line=${encodeURIComponent(b.dataset.line)}`);
+    row.innerHTML = `<td colspan="5"><div class="snippet"><div class="path">vendor/ctjs/${esc(s.file)}</div>` + s.lines.map(([n, t]) =>
+      `<div class="${n === s.line ? "hit" : ""}"><span class="ln">${n}</span>${esc(t)}</div>`).join("") + `</div></td>`;
+  } catch (err) { row.innerHTML = `<td colspan="5" class="err small">source tidak tersedia (${esc(err.message)})</td>`; }
+  tr.after(row);
 });
-
 function codeBlock(code, verdicts) {
   const bad = new Set((verdicts || []).filter(v => v.status === "UNSUPPORTED").map(v => v.usage.line));
   return `<div class="code">` + String(code || "").replace(/\n$/, "").split("\n").map((t, i) =>
     `<div class="${bad.has(i + 1) ? "bad" : ""}"><span class="ln">${i + 1}</span>${esc(t)}</div>`).join("") + `</div>`;
 }
-function counts(verdicts) {
+function tally(verdicts, animate) {
   const c = {VERIFIED: 0, UNRESOLVED: 0, UNSUPPORTED: 0};
   verdicts.forEach(v => c[v.status] = (c[v.status] || 0) + 1);
-  return Object.entries(c).map(([k, n]) => badge(`${n} ${k}`, VERDICT_TONE[k])).join("");
+  return Object.entries(c).map(([k, n], i) => `<span class="${animate ? "rise" : ""}" style="--d:${i * 70}ms">${badge(`${n} ${k}`, VERDICT_TONE[k])}</span>`).join("");
 }
 
-/* ---------- tab ---------- */
-document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
-const loaded = {};
-function show(view) {
-  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
-  document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "view-" + view);
-  if (!loaded[view]) { loaded[view] = true; ({results: loadResults, metrics: loadMetrics}[view] || (() => {}))(); }
-  history.replaceState(null, "", "#" + view);
+/* ---------- OVERVIEW ---------- */
+async function loadOverview() {
+  let d, ix;
+  try { [d, ix] = await Promise.all([METRICS_P, INDEX_P]); } catch (err) { $("#ov-bars").innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+  drawPipe(ix?.model);
+  const C = d.metrics?.configs;
+  if (!C) { $("#ov-bars").innerHTML = `<p class="muted">Belum ada metrics.json. Jalankan <code>python eval/evaluate.py</code>.</p>`; return; }
+  const only = C.llm_only?.hallucination_rate, kbs = C.llm_kbs?.hallucination_rate;
+  const rep = C.llm_kbs?.repairs, g = d.metrics.verifier_gold_t43;
+  const figs = [
+    {n: only, f: x => pct(x), l: "halusinasi · LLM saja"},
+    {n: kbs, f: x => pct(x), l: "halusinasi · LLM + KBS", hot: true},
+    {n: rep ? rep.fixed_share : null, f: x => pct(x, 0), l: `perbaikan berhasil (${rep?.needed ?? "?"} run)`},
+    {n: g ? g.precision : null, f: x => x.toFixed(2), l: "presisi verifier"},
+  ];
+  $("#hero-figs").innerHTML = figs.map((x, i) => `<div class="hfig rise ${x.hot ? "hot" : ""}" style="--d:${200 + i * 90}ms"><div class="n" data-i="${i}">—</div><div class="l">${esc(x.l)}</div></div>`).join("");
+  figs.forEach((x, i) => x.n != null && countUp($(`.hfig .n[data-i="${i}"]`), x.n, x.f));
+
+  const order = ["llm_only", "llm_context", "llm_kbs@first", "llm_kbs"].filter(k => C[k]);
+  const top = Math.max(...order.map(k => C[k].hallucination_rate_ci95?.[1] ?? C[k].hallucination_rate));
+  const tick = top > .3 ? .1 : .05, max = Math.ceil(top / tick + 1e-9) * tick;
+  $("#ov-bars").innerHTML = order.map((k, i) => {
+    const c = C[k], [lo, hi] = c.hallucination_rate_ci95 || [null, null];
+    return `<div class="cfg-row rise" style="--d:${i * 80}ms" data-k="${k}">
+      <div class="name">${esc(CONFIG_LABEL[k])}<small>${esc(k)}</small></div>
+      <div class="track"><div class="fill ${k === "llm_kbs" ? "hot" : ""}" data-w="${c.hallucination_rate / max * 100}"></div>
+        ${lo != null ? `<div class="ci" style="left:${lo / max * 100}%;width:${(hi - lo) / max * 100}%"></div>` : ""}</div>
+      <div class="v" data-v="${c.hallucination_rate}">0%</div></div>`;
+  }).join("");
+  $("#ov-axis").innerHTML = Array.from({length: Math.round(max / tick) + 1}, (_, i) => `<span>${Math.round(i * tick * 100)}%</span>`).join("");
+  later(() => {
+    $("#ov-bars").classList.add("go");
+    document.querySelectorAll("#ov-bars .fill").forEach(f => f.style.width = f.dataset.w + "%");
+    document.querySelectorAll("#ov-bars .v").forEach(v => countUp(v, +v.dataset.v, x => pct(x)));
+  });
+  $("#go-demo")?.addEventListener("click", () => show("results", {caseId: "trigger-02", config: "llm_kbs", run: "1"}));
 }
 
-/* ---------- CEK KODE ---------- */
+let pipeModel = "LLM";
+function drawPipe(model) {
+  if (model) pipeModel = model;
+  const box = $("#pipe"), W = box.clientWidth, H = box.clientHeight;
+  if (!W) return;
+  const st = [["Permintaan", "tugas modul CTJS"], ["LLM", pipeModel], ["Extractor", "tree-sitter → API"], ["Rule engine", "Prolog + fakta KB"], ["Putusan", "+ jejak bukti"]];
+  const horiz = W >= 760, n = st.length;
+  let pts, bw, bh, loop, lblPos;
+  if (horiz) {
+    const gap = 26; bw = Math.min(190, (W - gap * (n - 1)) / n); bh = 76;
+    const span = bw * n + gap * (n - 1), x0 = (W - span) / 2, cy = 46;
+    pts = st.map((_, i) => [x0 + bw / 2 + i * (bw + gap), cy]);
+    const [ex, ey] = pts[3], [lx] = pts[1], by = ey + bh / 2;
+    loop = `M${ex},${by} C${ex},${by + 110} ${lx},${by + 110} ${lx},${by}`;
+    lblPos = [(ex + lx) / 2, by + 104];
+  } else {
+    bw = Math.min(W - 90, 300); bh = 64;
+    const gap = (H - bh * n) / (n - 1), x = 16 + bw / 2;
+    pts = st.map((_, i) => [x, bh / 2 + i * (bh + gap)]);
+    const [ex, ey] = pts[3], [, ly] = pts[1], rx = x + bw / 2;
+    loop = `M${rx},${ey} C${rx + 70},${ey} ${rx + 70},${ly} ${rx},${ly}`;
+    lblPos = [rx + 44, (ey + ly) / 2];
+  }
+  const main = "M" + pts.map(p => p.join(",")).join(" L");
+  const toEngine = "M" + pts.slice(0, 4).map(p => p.join(",")).join(" L");
+  const rejectRoute = toEngine + " " + loop.replace(/^M[^ ]+ /, "L" + loop.slice(1).split(" ")[0] + " ");
+  const anim = REDUCED ? "" : `
+    <circle r="8" fill="#ff2e7e"><animateMotion dur="7s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;.55;1" calcMode="linear" path="${rejectRoute}"/>
+      <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.55;.56;1" dur="7s" repeatCount="indefinite"/></circle>
+    <circle r="8" fill="#3ddc84" opacity="0"><animateMotion dur="7s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.55;.95;1" calcMode="linear" path="M${pts[1].join(",")} L${pts.slice(2).map(p => p.join(",")).join(" L")}"/>
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.55;.56;.95;1" dur="7s" repeatCount="indefinite"/></circle>`;
+  box.innerHTML = `<svg aria-hidden="true">
+    <path class="rail" d="${main}"/>
+    <path class="loop" d="${loop}"/>
+    <text class="lbl" x="${lblPos[0]}" y="${lblPos[1]}" text-anchor="middle">perbaikan ≤ 2×</text>
+    ${pts.map(([x, y], i) => `<g class="st ${i === 3 ? "engine" : ""}">
+      <rect x="${x - bw / 2}" y="${y - bh / 2}" width="${bw}" height="${bh}" rx="14"/>
+      <text class="t1" x="${x}" y="${y - 3}" text-anchor="middle">${esc(st[i][0])}</text>
+      <text class="t2" x="${x}" y="${y + 17}" text-anchor="middle">${esc(st[i][1])}</text></g>`).join("")}
+    ${anim}</svg>`;
+}
+const pipeRO = new ResizeObserver(() => loaded.overview && drawPipe());
+pipeRO.observe($("#pipe"));
+
+/* ---------- CHECK ---------- */
+const codeEl = $("#code"), gutterEl = $("#gutter");
+let marks = {};
+function drawGutter() {
+  const n = codeEl.value.split("\n").length;
+  gutterEl.innerHTML = Array.from({length: n}, (_, i) => `<div class="${marks[i + 1] || ""}">${i + 1}</div>`).join("");
+  gutterEl.scrollTop = codeEl.scrollTop;
+}
+codeEl.addEventListener("input", () => { marks = {}; drawGutter(); });
+codeEl.addEventListener("scroll", () => gutterEl.scrollTop = codeEl.scrollTop);
+drawGutter();
 async function runCheck() {
-  const btn = $("#run-check"), out = $("#check-out");
-  btn.disabled = true; btn.textContent = "Memeriksa…";
+  const btn = $("#run-check"), out = $("#check-out"), ed = $("#editor");
+  btn.disabled = true; btn.textContent = "Memeriksa…"; ed.classList.add("busy");
+  const t0 = performance.now();
   try {
-    const r = await api("/api/check", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({code: $("#code").value})});
+    const r = await api("/api/check", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: codeEl.value})});
+    const wait = 650 - (performance.now() - t0);
+    if (wait > 0 && !REDUCED) await new Promise(res => setTimeout(res, wait));
+    marks = {};
+    r.verdicts.forEach(v => { if (v.status === "UNSUPPORTED") marks[v.usage.line] = "bad"; else if (v.status === "UNRESOLVED" && !marks[v.usage.line] && ["owner_incomplete", "no_rule_applies"].includes(v.reason)) marks[v.usage.line] = "warn"; });
+    if (!r.syntax_ok) { const m = /line (\d+)/.exec(r.syntax_error); if (m) marks[+m[1]] = "bad"; }
+    drawGutter();
     const tone = FINAL_TONE[r.status];
-    const title = {SUCCESS: "Tidak ada kesalahan API yang terbukti", UNRESOLVED_API: "Ada API CTJS yang tidak bisa diputuskan",
-      FAILED: "Ditolak: ada API yang tidak didukung atau sintaks salah"}[r.status];
+    const title = {SUCCESS: "Lolos", UNRESOLVED_API: "Belum bisa diputuskan", FAILED: r.syntax_ok ? "Ditolak" : "Sintaks salah"}[r.status];
     out.innerHTML = `
-      <div class="banner ${tone}">${badge(r.status, tone)}<strong>${esc(title)}</strong>
-        <div class="counts">${counts(r.verdicts)}</div></div>
+      <div class="verdict-head ${tone} rise"><div class="seal stamp" style="--d:120ms">${ICON[tone]}</div>
+        <div><div class="small muted">${esc(r.status)}</div><div class="big">${esc(title)}</div></div>
+        <div class="tally">${tally(r.verdicts, true)}</div></div>
       ${r.syntax_ok ? "" : `<p class="err"><strong>Sintaks:</strong> ${esc(r.syntax_error)}</p>`}
       ${r.custom_triggers.length ? `<p class="small muted">Custom trigger di kode: ${r.custom_triggers.map(t => `<code>${esc(t)}</code>`).join(", ")}</p>` : ""}
-      ${r.issues.length ? `<h3>Pesan perbaikan yang akan dikirim ke LLM (konfigurasi llm_kbs)</h3><pre class="issues">${esc(r.issues.join("\n"))}</pre><br>` : ""}
-      <h3>Putusan per pemakaian API</h3>
-      ${verdictTable(r.verdicts)}
-      <p class="small muted">Klik nama file pada kolom Bukti untuk membuka baris source CTJS yang mendukung putusan.</p>`;
+      ${r.issues.length ? `<h3>Pesan perbaikan → LLM</h3><pre class="issues rise" style="--d:200ms">${esc(r.issues.join("\n"))}</pre>` : ""}
+      ${verdictTable(r.verdicts, {animate: !REDUCED})}`;
   } catch (err) {
     out.innerHTML = `<p class="err">Gagal memeriksa: ${esc(err.message)}</p>`;
-  } finally { btn.disabled = false; btn.textContent = "Periksa"; }
+  } finally { btn.disabled = false; btn.textContent = "Periksa"; ed.classList.remove("busy"); }
 }
 $("#run-check").addEventListener("click", runCheck);
-$("#code").addEventListener("keydown", e => {
+codeEl.addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCheck(); }
-  if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart;
-    t.setRangeText("  ", s, t.selectionEnd, "end"); }
+  if (e.key === "Tab") { e.preventDefault(); codeEl.setRangeText("  ", codeEl.selectionStart, codeEl.selectionEnd, "end"); drawGutter(); }
 });
 let EXAMPLES = [];
 api("/api/examples").then(ex => {
   EXAMPLES = ex;
   const groups = {};
   ex.forEach((x, i) => (groups[x.group] ||= []).push(`<option value="${i}">${esc(x.name)}</option>`));
-  $("#examples").insertAdjacentHTML("beforeend",
-    Object.entries(groups).map(([g, o]) => `<optgroup label="${esc(g)}">${o.join("")}</optgroup>`).join(""));
+  $("#examples").insertAdjacentHTML("beforeend", Object.entries(groups).map(([g, o]) => `<optgroup label="${esc(g)}">${o.join("")}</optgroup>`).join(""));
 }).catch(() => {});
 $("#examples").addEventListener("change", e => {
   const x = EXAMPLES[e.target.value];
-  if (x) { $("#code").value = x.code; runCheck(); }
+  if (x) { codeEl.value = x.code; marks = {}; drawGutter(); runCheck(); }
   e.target.value = "";
 });
 
-/* ---------- HASIL ---------- */
-let INDEX = null, CUR = {case: null, config: "llm_kbs", run: "1"};
+/* ---------- RESULTS ---------- */
+const CUR = {case: null, config: "llm_kbs", run: "1"};
 const RUNS = ["1", "2", "3"];
-const INDEX_P = api("/api/index");
-async function loadResults() {
-  try { INDEX = await INDEX_P; }
-  catch (err) { $("#case-list").innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+const statusOf = (id, c, r) => INDEX.status[id]?.[c]?.[r];
+async function loadResults(opts = {}) {
+  try { INDEX = await INDEX_P; } catch (err) { $("#case-list").innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
   const cats = [...new Set(INDEX.cases.map(c => c.category))];
   $("#case-cat").insertAdjacentHTML("beforeend", cats.map(c => `<option>${esc(c)}</option>`).join(""));
-  $("#mini-legend").innerHTML = `<span>Kotak: baris = konfigurasi (only / context / kbs), kolom = run 1–3.</span>
-    <span>${badge("sukses", "good")} ${badge("unresolved", "warn")} ${badge("gagal", "bad")}</span>`;
   ["#case-search", "#case-cat", "#only-repaired"].forEach(s => $(s).addEventListener("input", renderCaseList));
   renderCaseList();
-  const first = INDEX.cases.find(c => INDEX.status[c.id]);
-  if (first) selectCase(first.id);
+  const first = opts.caseId || INDEX.cases.find(c => INDEX.status[c.id])?.id;
+  if (first) selectCase(first, opts);
 }
-const statusOf = (id, c, r) => INDEX.status[id]?.[c]?.[r];
 function mini(id) {
   return `<div class="mini" aria-hidden="true">` + INDEX.configs.map(c => RUNS.map(r => {
     const s = statusOf(id, c, r), t = s ? FINAL_TONE[s] : "none";
-    return `<span class="${t}" title="${c} run ${r}: ${s || "tidak ada"}">${s ? ICON[t] : ""}</span>`;
+    return `<span class="${t}">${s ? ICON[t] : ""}</span>`;
   }).join("")).join("") + `</div>`;
 }
 function renderCaseList() {
   const q = $("#case-search").value.toLowerCase(), cat = $("#case-cat").value, rep = $("#only-repaired").checked;
-  const list = INDEX.cases.filter(c => (!cat || c.category === cat)
-    && (!q || c.id.toLowerCase().includes(q) || c.request.toLowerCase().includes(q))
+  const list = INDEX.cases.filter(c => (!cat || c.category === cat) && (!q || c.id.toLowerCase().includes(q) || c.request.toLowerCase().includes(q))
     && (!rep || (INDEX.repaired[c.id] || []).length));
   $("#case-list").innerHTML = list.map(c => `
     <button class="case-row" data-id="${esc(c.id)}" aria-current="${c.id === CUR.case}">
-      <div><div class="id">${esc(c.id)}</div><div class="small muted">${esc(c.category)} · level ${c.level}</div></div>
-      ${mini(c.id)}</button>`).join("") || `<p class="muted" style="padding:16px">Tidak ada kasus.</p>`;
+      <div><div class="id">${esc(c.id)}</div><div class="req">${esc(c.request)}</div></div>${mini(c.id)}</button>`).join("")
+    || `<p class="muted" style="padding:16px 18px">Tidak ada kasus yang cocok.</p>`;
   document.querySelectorAll(".case-row").forEach(b => b.addEventListener("click", () => selectCase(b.dataset.id)));
 }
-function selectCase(id) {
+function selectCase(id, opts = {}) {
   CUR.case = id;
+  if (opts.config) { CUR.config = opts.config; CUR.run = opts.run || "1"; }
   document.querySelectorAll(".case-row").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
+  $(`.case-row[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: "nearest"});
   const c = INDEX.cases.find(x => x.id === id);
+  if (!c) return;
   const chips = (arr, cls = "") => (arr || []).map(a => `<span class="chip ${cls}">${esc(a)}</span>`).join("");
   $("#case-detail").innerHTML = `
-    <div class="card">
-      <div class="muted small">${esc(c.id)} · ${esc(c.category)} · level ${c.level}</div>
-      <p class="req">${esc(c.request)}</p>
-      <div class="chips"><span class="small muted">Wajib:</span>${chips(c.required_apis)}
-        ${c.forbidden_apis?.length ? `<span class="small muted" style="margin-left:8px">Terlarang:</span>${chips(c.forbidden_apis, "forbid")}` : ""}</div>
-      ${c.trap ? `<p class="small muted" style="margin:8px 0 0">Jebakan: ${esc(c.trap)}</p>` : ""}
+    <div class="card rise">
+      <div class="small muted">${esc(c.id)} · ${esc(c.category)} · level ${esc(c.level)}</div>
+      <div class="req-big">${esc(c.request)}</div>
+      <div class="chips"><span class="small muted">Wajib</span>${chips(c.required_apis)}
+        ${c.forbidden_apis?.length ? `<span class="small muted" style="margin-left:8px">Terlarang</span>${chips(c.forbidden_apis, "forbid")}` : ""}</div>
+      ${c.trap ? `<p class="small muted" style="margin:10px 0 0">Jebakan: ${esc(c.trap)}</p>` : ""}
       <div class="matrix">
         <div></div>${RUNS.map(r => `<div class="hd">Run ${r}</div>`).join("")}
-        ${INDEX.configs.map(cfg => `<div class="hd">${esc(CONFIG_LABEL[cfg])}</div>` + RUNS.map(r => {
+        ${INDEX.configs.map((cfg, ci) => `<div class="hd">${esc(CONFIG_LABEL[cfg])}</div>` + RUNS.map((r, ri) => {
           const s = statusOf(id, cfg, r);
-          return `<button class="cell" data-config="${cfg}" data-run="${r}" ${s ? "" : "disabled"}
+          return `<button class="cell rise" style="--d:${(ci * 3 + ri) * 35}ms" data-config="${cfg}" data-run="${r}" ${s ? "" : "disabled"}
             aria-pressed="${cfg === CUR.config && r === CUR.run}">${s ? badge(s, FINAL_TONE[s]) : '<span class="muted small">—</span>'}</button>`;
         }).join("")).join("")}
       </div>
@@ -418,131 +696,121 @@ async function selectRun(cfg, run) {
   CUR.config = cfg; CUR.run = run;
   document.querySelectorAll(".cell").forEach(b => b.setAttribute("aria-pressed", b.dataset.config === cfg && b.dataset.run === run));
   const box = $("#run-detail");
-  if (!statusOf(CUR.case, cfg, run)) { box.innerHTML = `<div class="card empty">Tidak ada hasil untuk ${esc(cfg)} run ${run}.</div>`; return; }
-  box.innerHTML = `<div class="card muted">Memuat…</div>`;
+  if (!statusOf(CUR.case, cfg, run)) { box.innerHTML = `<div class="card empty">Tidak ada hasil untuk ${esc(cfg)} run ${esc(run)}.</div>`; return; }
   let r;
-  try { r = await api(`/api/result?case=${encodeURIComponent(CUR.case)}&config=${cfg}&run=${run}`); }
+  try { r = await api(`/api/result?case=${encodeURIComponent(CUR.case)}&config=${encodeURIComponent(cfg)}&run=${encodeURIComponent(run)}`); }
   catch (err) { box.innerHTML = `<div class="card err">${esc(err.message)}</div>`; return; }
   const n = r.attempts.length;
   box.innerHTML = `
-    <div class="card" style="margin-bottom:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap">
-      <strong>${esc(CONFIG_LABEL[cfg])} · run ${run}</strong>${badge(r.final_status, FINAL_TONE[r.final_status])}
-      <span class="muted small">${n} percobaan${n > 1 ? ` (${n - 1} perbaikan)` : ""} · model ${esc(r.model)} · temperature ${r.temperature}</span>
-      <label class="small muted" style="margin-left:auto"><input type="checkbox" id="show-verified"> tampilkan juga yang VERIFIED</label>
+    <div class="card runbar rise" style="margin-bottom:16px">
+      <strong>${esc(CONFIG_LABEL[cfg])} · run ${esc(run)}</strong>${badge(r.final_status, FINAL_TONE[r.final_status], "stamp")}
+      <span class="muted small">${n} percobaan${n > 1 ? `, ${n - 1} perbaikan` : ""} · ${esc(r.model)} · temperature ${esc(r.temperature)}</span>
+      <label class="small muted" style="margin-left:auto"><input type="checkbox" id="show-verified"> VERIFIED</label>
     </div>
-    <div class="timeline" id="attempts"></div>`;
+    <div class="steps" id="attempts"></div>`;
   const draw = () => {
     const all = $("#show-verified").checked;
+    let k = 0;
     $("#attempts").innerHTML = r.attempts.map((a, i) => {
       const bad = a.verdicts.filter(v => v.status === "UNSUPPORTED").length;
-      const ok = a.syntax_ok && !bad;
-      const head = `<div class="attempt-head"><strong>Percobaan ${i + 1}</strong>
-          ${a.syntax_ok ? badge("sintaks OK", "good") : badge("sintaks salah", "bad")}
-          ${counts(a.verdicts)}
-          ${i === n - 1 ? `<span class="muted small" style="margin-left:auto">hasil akhir</span>` : (ok ? "" : `<span class="muted small" style="margin-left:auto">ditolak rule engine</span>`)}</div>`;
-      const repair = a.repair_prompt ? `<div class="repair"><strong class="small">Pesan perbaikan dari rule engine → LLM</strong><pre>${esc(a.repair_prompt)}</pre></div>` : "";
-      return `${repair}<div class="attempt">${head}
+      const tone = !a.syntax_ok || bad ? "bad" : "good";
+      const repair = a.repair_prompt ? `<div class="step repair rise" style="--d:${k++ * 140}ms"><div class="dot">↺</div>
+        <div class="repair-card"><strong>Perbaikan → LLM</strong><pre>${esc(a.repair_prompt)}</pre></div></div>` : "";
+      return `${repair}<div class="step ${tone} rise" style="--d:${k++ * 140}ms"><div class="dot">${i + 1}</div><div class="card">
+        <div class="att-head"><strong>Percobaan ${i + 1}</strong>${a.syntax_ok ? badge("sintaks OK", "good") : badge("sintaks salah", "bad")}${tally(a.verdicts)}
+          <span class="muted small" style="margin-left:auto">${i === n - 1 ? "akhir" : "ditolak"}</span></div>
         ${a.syntax_ok ? "" : `<p class="err small">${esc(a.syntax_error)}</p>`}
         ${codeBlock(a.code, a.verdicts)}
         ${verdictTable(a.verdicts, {showAll: all})}
-        <details><summary>Balasan mentah LLM</summary><pre class="issues" style="border-color:var(--line-2)">${esc(a.response)}</pre></details>
-      </div>`;
+        <details><summary>Balasan mentah LLM</summary><pre>${esc(a.response)}</pre></details></div></div>`;
     }).join("");
   };
   $("#show-verified").addEventListener("change", draw);
   draw();
 }
 
-/* ---------- METRIK ---------- */
-const pct = x => x == null ? "—" : (x * 100).toFixed(1) + "%";
+/* ---------- METRICS ---------- */
 async function loadMetrics() {
   const out = $("#metrics-out");
-  let d;
-  try { d = await api("/api/metrics"); } catch (err) { out.innerHTML = `<div class="card err">${esc(err.message)}</div>`; return; }
+  let d, ix;
+  try { [d, ix] = await Promise.all([METRICS_P, INDEX_P.catch(() => null)]); } catch (err) { out.innerHTML = `<div class="card err">${esc(err.message)}</div>`; return; }
   if (!d.metrics) { out.innerHTML = `<div class="card empty">Belum ada metrics.json. Jalankan <code>python eval/evaluate.py --results …</code>.</div>`; return; }
-  const ix = await INDEX_P.catch(() => null);
   const m = d.metrics, C = m.configs, order = ["llm_only", "llm_context", "llm_kbs@first", "llm_kbs"].filter(k => C[k]);
-  const fp = d.manifest?.fingerprint || {};
-  const tiles = order.map(k => `<div class="card tile">
+  const fp = d.manifest?.fingerprint || {}, maxRate = Math.max(...order.map(k => C[k].hallucination_rate));
+  const tiles = order.map((k, i) => `<div class="card tile rise ${k === "llm_kbs" ? "hot" : ""}" style="--d:${i * 80}ms">
       <div class="label">${esc(k)}</div>
-      <div class="big">${pct(C[k].hallucination_rate)}</div>
-      <div class="sub">halusinasi API · 95% CI ${pct(C[k].hallucination_rate_ci95?.[0])}–${pct(C[k].hallucination_rate_ci95?.[1])}</div>
-      <div class="sub">akurasi tugas (run 1): <strong>${pct(C[k].task_accuracy_run1)}</strong></div></div>`).join("");
-  const table = (name, title, note = "") => {
+      <div class="bigv" data-v="${C[k].hallucination_rate}">0%</div>
+      <div class="sub">halusinasi · CI ${pct(C[k].hallucination_rate_ci95?.[0])}–${pct(C[k].hallucination_rate_ci95?.[1])}</div>
+      <div class="sub">akurasi run 1: <strong>${pct(C[k].task_accuracy_run1)}</strong></div>
+      <div class="spark"><i data-w="${C[k].hallucination_rate / maxRate * 100}"></i></div></div>`).join("");
+  const fs = d.tables.final_status || [];
+  const stOrder = ["llm_only", "llm_context", "llm_kbs"];
+  const stKeys = [["SUCCESS", "good"], ["UNRESOLVED_API", "warn"], ["VALIDATION_FAILED", "bad"], ["MAX_REPAIRS_EXCEEDED", "rep"]];
+  const stRows = stOrder.map(k => fs.find(r => r.config === k)).filter(Boolean).map((r, i) => {
+    const tot = stKeys.reduce((s, [key]) => s + +r[key], 0) || 1;
+    return `<div class="st-row rise" style="--d:${i * 80}ms"><div class="name"><strong>${esc(CONFIG_LABEL[r.config])}</strong></div>
+      <div class="stackbar">${stKeys.filter(([key]) => +r[key]).map(([key, cls]) =>
+        `<span class="${cls}" data-w="${+r[key] / tot * 100}" data-tip="${esc(key)}: ${esc(r[key])} run (${pct(+r[key] / tot, 0)})">${+r[key] / tot > .07 ? pct(+r[key] / tot, 0) : ""}</span>`).join("")}</div></div>`;
+  }).join("");
+  const rv = d.tables.rule_violations || [];
+  const rules = rv.length ? Object.keys(rv[0]).filter(c => c !== "config") : [];
+  const rvMax = Math.max(0.001, ...rv.flatMap(r => rules.map(c => +r[c])));
+  const RULE_NAME = {R2: "API dihapus", R3: "jumlah argumen", R4: "trigger", R5: "modifier", R6: "member", R7: "global"};
+  const heat = rv.length ? `<div class="scroll"><table class="heat"><thead><tr><th></th>${rules.map(c => `<th style="text-align:center">${esc(c)}<div class="small muted" style="font-weight:400">${esc(RULE_NAME[c] || "")}</div></th>`).join("")}</tr></thead><tbody>${
+    order.map(k => rv.find(r => r.config === k)).filter(Boolean).map(r => `<tr><td class="api">${esc(r.config)}</td>${rules.map(c => {
+      const v = +r[c], a = v / rvMax;
+      return `<td class="h" style="background:color-mix(in srgb, var(--pink) ${Math.round(a * 85)}%, var(--surface-2));color:${a > .55 ? "#fff" : "var(--ink)"}">${v ? v.toFixed(2) : "·"}</td>`;
+    }).join("")}</tr>`).join("")}</tbody></table></div>` : "";
+  const kbs = C.llm_kbs?.repairs, g = m.verifier_gold_t43;
+  const table = (name, title) => {
     const rows = d.tables[name];
     if (!rows?.length) return "";
     const cols = Object.keys(rows[0]);
-    return `<div class="card"><h2>${esc(title)}</h2>${note}<div style="overflow-x:auto"><table><thead><tr>${cols.map((c, i) =>
+    return `<details class="card"><summary><strong>${esc(title)}</strong> <span class="muted small">tables/${esc(name)}.csv</span></summary><div class="scroll"><table><thead><tr>${cols.map((c, i) =>
       `<th class="${i ? "num" : ""}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map((c, i) =>
-      `<td class="${i ? "num" : "api"}">${esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+      `<td class="${i ? "num" : "api"}">${esc(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
   };
-  const kbs = C.llm_kbs?.repairs, g = m.verifier_gold_t43;
-  out.innerHTML = `
+  out.innerHTML = `<div class="stack-gap">
     <div class="tiles">${tiles}</div>
     <div class="two">
-      <div class="card chart"><h2>Tingkat halusinasi API per konfigurasi</h2>
-        <p class="small muted" style="margin-top:-6px">Bagian simbol CTJS yang diputus UNSUPPORTED · garis = 95% CI bootstrap per kasus · n = ${m.n_results} hasil</p>
-        <div id="rate-chart"></div></div>
-      <div class="card"><h2>Ringkasan</h2>
-        <table><tbody>
+      <div class="stack-gap"><div class="card rise" style="--d:200ms"><h2>Status akhir</h2>
+        <div class="st-rows">${stRows}</div>
+        <div class="keys">${stKeys.map(([k, c]) => `<span><i class="${c}" style="background:${c === "good" ? "var(--good)" : c === "warn" ? "var(--warn)" : c === "bad" ? "var(--bad)" : "color-mix(in srgb, var(--bad) 60%, var(--pink))"}"></i>${esc(k)}</span>`).join("")}</div></div>
+      ${heat ? `<div class="card rise" style="--d:260ms"><h2>Pelanggaran aturan per run</h2>${heat}</div>` : ""}</div>
+      <div class="card rise" style="--d:280ms"><h2>Uji</h2>
+        <table class="kv"><tbody>
           <tr><td>Model</td><td class="api">${esc(fp.model || "?")}</td></tr>
           <tr><td>Commit CTJS</td><td class="api">${esc(fp.ctjs_commit || "?")}</td></tr>
-          <tr><td>Hasil</td><td class="api">${esc(ix?.results_dir || "")} (${m.n_results} file)</td></tr>
-          ${kbs ? `<tr><td>Perbaikan llm_kbs</td><td>${kbs.needed} run butuh perbaikan, ${pct(kbs.fixed_share)} berhasil diperbaiki (rata-rata ${kbs.mean.toFixed(2)}, maks ${kbs.max})</td></tr>` : ""}
-          ${Object.entries(m.mcnemar_run1 || {}).map(([k, v]) => `<tr><td>McNemar ${esc(k.replace("llm_kbs_vs_", "kbs vs "))}</td>
-            <td>n=${v.n}, hanya kbs benar ${v.kbs_only_correct}, hanya pembanding benar ${v.base_only_correct}, <strong>p ${v.p_value < 0.001 ? "&lt; 0.001" : "= " + v.p_value.toFixed(3)}</strong></td></tr>`).join("")}
-          ${g ? `<tr><td>Verifier vs label jebakan (T43)</td><td>presisi ${g.precision.toFixed(2)}, recall ${g.recall.toFixed(2)} (TP ${g.tp}, FP ${g.fp}, FN ${g.fn})</td></tr>` : ""}
-          ${m.reference_false_positives ? `<tr><td>False positive pada solusi referensi</td><td>${m.reference_false_positives.total_unsupported} dari ${m.reference_false_positives.files} file</td></tr>` : ""}
+          <tr><td>Folder hasil</td><td class="api">${esc(ix?.results_dir || "")}</td></tr>
+          ${kbs ? `<tr><td>Perbaikan LLM + KBS</td><td>${esc(kbs.needed)} run butuh perbaikan, ${pct(kbs.fixed_share)} berhasil (rata-rata ${kbs.mean.toFixed(2)} putaran, maks ${esc(kbs.max)})</td></tr>` : ""}
+          ${Object.entries(m.mcnemar_run1 || {}).map(([k, v]) => `<tr><td>McNemar ${esc(k.replace("llm_kbs_vs_", "KBS lawan "))}</td>
+            <td>hanya KBS benar ${esc(v.kbs_only_correct)}, hanya pembanding benar ${esc(v.base_only_correct)} (n = ${esc(v.n)}), <strong>p ${v.p_value < 0.001 ? "&lt; 0.001" : "= " + v.p_value.toFixed(3)}</strong></td></tr>`).join("")}
+          ${g ? `<tr><td>Verifier lawan label jebakan</td><td>presisi ${g.precision.toFixed(2)}, recall ${g.recall.toFixed(2)} (TP ${esc(g.tp)}, FP ${esc(g.fp)}, FN ${esc(g.fn)})</td></tr>` : ""}
+          ${m.reference_false_positives ? `<tr><td>False positive pada solusi referensi</td><td>${esc(m.reference_false_positives.total_unsupported)} dari ${esc(m.reference_false_positives.files)} file</td></tr>` : ""}
         </tbody></table></div>
-    </div><br>
-    ${table("summary", "Tabel ringkasan")}
-    ${table("final_status", "Status akhir per konfigurasi", '<p class="small muted" style="margin-top:-6px">Jumlah run (32 kasus × 3 run per konfigurasi).</p>')}
-    ${table("rule_violations", "Pelanggaran aturan per run", '<p class="small muted" style="margin-top:-6px">Rata-rata jumlah putusan UNSUPPORTED per run, menurut aturan yang memicunya.</p>')}
-    ${table("coverage_by_level", "Cakupan putusan per level kesulitan")}
-    ${table("mcnemar_run1", "Uji McNemar (run 1)")}
-    ${d.figures.length ? `<div class="card figs"><h2>Grafik dari eval/evaluate.py</h2><div class="two">${d.figures.map(f =>
-      `<figure style="margin:0"><img src="/api/figure?name=${encodeURIComponent(f)}" alt="${esc(f)}"><figcaption class="small muted api">${esc(f)}</figcaption></figure>`).join("")}</div></div>` : ""}`;
-  rateChart($("#rate-chart"), order.map(k => ({k, v: C[k].hallucination_rate, lo: C[k].hallucination_rate_ci95?.[0], hi: C[k].hallucination_rate_ci95?.[1]})));
-}
-function rateChart(el, data) {
-  const W = 560, rowH = 40, padL = 150, padR = 64, padT = 8, H = padT + data.length * rowH + 28;
-  const max = Math.max(0.05, ...data.map(d => d.hi ?? d.v)) * 1.08;
-  const x = v => padL + (v / max) * (W - padL - padR);
-  const step = max > 0.3 ? 0.1 : 0.05, ticks = [];
-  for (let t = 0; t <= max + 1e-9; t += step) ticks.push(+t.toFixed(2));
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tingkat halusinasi per konfigurasi">`;
-  ticks.forEach(t => s += `<line x1="${x(t)}" x2="${x(t)}" y1="${padT}" y2="${H - 24}" stroke="var(--line)" stroke-width="1"/>
-    <text class="tick" x="${x(t)}" y="${H - 8}" text-anchor="middle">${Math.round(t * 100)}%</text>`);
-  data.forEach((d, i) => {
-    const y = padT + i * rowH, cy = y + rowH / 2, bh = 18;
-    const w = Math.max(0, x(d.v) - padL);
-    s += `<g class="bar" data-i="${i}">
-      <rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>
-      <text class="lbl" x="${padL - 10}" y="${cy + 4}" text-anchor="end">${esc(d.k)}</text>
-      <path d="M${padL},${cy - bh / 2} h${Math.max(0, w - 4)} a4,4 0 0 1 4,4 v${bh - 8} a4,4 0 0 1 -4,4 h-${Math.max(0, w - 4)} z" fill="var(--accent)"/>
-      ${d.lo != null ? `<line x1="${x(d.lo)}" x2="${x(d.hi)}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="1.5"/>
-        <line x1="${x(d.lo)}" x2="${x(d.lo)}" y1="${cy - 5}" y2="${cy + 5}" stroke="var(--ink)" stroke-width="1.5"/>
-        <line x1="${x(d.hi)}" x2="${x(d.hi)}" y1="${cy - 5}" y2="${cy + 5}" stroke="var(--ink)" stroke-width="1.5"/>` : ""}
-      <text class="val" x="${x(d.hi ?? d.v) + 8}" y="${cy + 4}">${pct(d.v)}</text></g>`;
+    </div>
+    ${table("summary", "Tabel ringkasan")}${table("final_status", "Status akhir")}${table("rule_violations", "Pelanggaran aturan")}${table("coverage_by_level", "Cakupan putusan per level")}${table("mcnemar_run1", "Uji McNemar run 1")}
+    ${d.figures.length ? `<details class="card"><summary><strong>Grafik dari eval/evaluate.py</strong> <span class="muted small">figures/*.png</span></summary><div class="figs">${d.figures.map(f =>
+      `<figure style="margin:0"><img src="/api/figure?name=${encodeURIComponent(f)}" alt="${esc(f)}" loading="lazy"><figcaption class="small muted api">${esc(f)}</figcaption></figure>`).join("")}</div></details>` : ""}
+  </div>`;
+  later(() => {
+    document.querySelectorAll(".tile .bigv").forEach(v => countUp(v, +v.dataset.v, x => pct(x)));
+    document.querySelectorAll(".spark i, .stackbar span").forEach(s => s.style.width = s.dataset.w + "%");
   });
-  el.innerHTML = s + `<line x1="${padL}" x2="${padL}" y1="${padT}" y2="${H - 24}" stroke="var(--ink-2)" stroke-width="1"/></svg>`;
   const tip = $("#tip");
-  el.querySelectorAll(".bar").forEach(g => {
-    const d = data[g.dataset.i];
-    g.addEventListener("mousemove", e => {
-      tip.hidden = false; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 12 + "px";
-      tip.innerHTML = `<strong>${esc(CONFIG_LABEL[d.k] || d.k)}</strong><br>halusinasi ${pct(d.v)} · 95% CI ${pct(d.lo)}–${pct(d.hi)}`;
-    });
-    g.addEventListener("mouseleave", () => tip.hidden = true);
+  out.querySelectorAll("[data-tip]").forEach(s => {
+    s.addEventListener("mousemove", e => { tip.hidden = false; tip.textContent = s.dataset.tip; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 14 + "px"; });
+    s.addEventListener("mouseleave", () => tip.hidden = true);
   });
 }
 
-/* ---------- mulai ---------- */
+/* ---------- start ---------- */
 INDEX_P.then(ix => {
   $("#meta").innerHTML = `model <strong>${esc(ix.model || "—")}</strong><br>${esc(ix.results_dir.split(/[\\/]/).slice(-2).join("/"))}`;
 }).catch(() => {});
 const startView = location.hash.slice(1);
-show(["check", "results", "metrics"].includes(startView) ? startView : "check");
+show(VIEWS.includes(startView) ? startView : "overview");
+}
 </script>
 </body>
 </html>
