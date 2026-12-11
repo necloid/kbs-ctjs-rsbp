@@ -94,6 +94,9 @@ def test_callback_arg_sources_quote_the_source_line():
     for ca in et.CALLBACK_ARGS:
         line = (CTJS_DIR / ca.file).read_text(encoding="utf-8").splitlines()[ca.line - 1]
         assert ca.needle in line, ca
+    for name, file, ln, needle in et.EXTERNAL_TYPES:
+        line = (CTJS_DIR / file).read_text(encoding="utf-8").splitlines()[ln - 1]
+        assert needle in line, (name, file, ln)
 
 
 @needs_vendor
@@ -106,9 +109,12 @@ def test_callback_args_refer_to_known_triggers():
 def test_generated_file_is_up_to_date_and_has_sources():
     text = (ROOT / "kb" / "facts" / "triggers.pl").read_text(encoding="utf-8")
     assert text == et.generate()
-    facts = re.findall(r"^((?:trigger|callback_arg)\(.+\))\.$", text, re.M)
-    sources = re.findall(r"^source\(((?:trigger|callback_arg)\(.+\)), '", text, re.M)
+    facts = re.findall(r"^((?:trigger|callback_arg|external_type)\(.+\))\.$", text, re.M)
+    sources = re.findall(r"^source\(((?:trigger|callback_arg|external_type)\(.+\)), '", text, re.M)
     assert facts and sorted(facts) == sorted(sources)
+    assert "external_type('GuiGraphicsExtractor')." in text
+    for trig in ("renderoverlay", "guirender", "postguirender"):
+        assert f"callback_arg({trig}, 0, ctx, 'GuiGraphicsExtractor')." in text
 
 
 @needs_vendor

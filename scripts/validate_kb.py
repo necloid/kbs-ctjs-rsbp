@@ -30,7 +30,7 @@ from kbs.config import CTJS_DIR  # noqa: E402
 FACTS_DIR = ROOT / "kb" / "facts"
 ARITY = {
     "class": 1, "global": 1, "extends": 2, "method": 4, "returns": 3, "trigger": 2, "callback_arg": 4,
-    "removed_class": 2, "removed_method": 3, "removed_trigger": 2, "complete_owner": 1,
+    "external_type": 1, "removed_class": 2, "removed_method": 3, "removed_trigger": 2, "complete_owner": 1,
     "closed_world": 1, "custom_trigger_class": 1,
 }
 
@@ -152,6 +152,7 @@ def validate(facts_dir: Path = FACTS_DIR, source_root: Path = CTJS_DIR) -> list[
 
     classes = {a[0] for a, _ in args("class")}
     owners = classes | {a[0] for a, _ in args("method")} | {a[0] for a, _ in args("extends")}
+    external = {a[0] for a, _ in args("external_type")}
     methods = {(a[0], a[1]) for a, _ in args("method")}
     triggers = {a[0] for a, _ in args("trigger")}
     parents: dict[str, list[str]] = {}
@@ -182,10 +183,13 @@ def validate(facts_dir: Path = FACTS_DIR, source_root: Path = CTJS_DIR) -> list[
             problems.append(f"{w}: returns({a[0]}, {a[1]}, {a[2]}) menunjuk tipe yang tidak ada")
         if (a[0], a[1]) not in methods:
             problems.append(f"{w}: returns({a[0]}, {a[1]}, _) tanpa method/4")
+    for a, w in args("external_type"):
+        if a[0] in owners:
+            problems.append(f"{w}: external_type({a[0]}) bertabrakan dengan owner CTJS")
     for a, w in args("callback_arg"):
         if a[0] not in triggers:
             problems.append(f"{w}: callback_arg untuk trigger tak dikenal {a[0]}")
-        if a[3] not in owners:
+        if a[3] not in owners and a[3] not in external:
             problems.append(f"{w}: callback_arg tipe {a[3]} tidak ada")
 
     # 7. rentang argumen

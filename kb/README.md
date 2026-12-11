@@ -17,7 +17,8 @@ Rincian `global/1` (33): 12 dari `global.x = ...` (`Java`, `sync`, `setTimeout`,
 dicatat sebagai `global/1` agar tidak dianggap karangan; member-nya tidak dicek.
 
 | `facts/triggers.pl` | `scripts/extract_triggers.py` (T12) | `trigger/2` (38 bawaan + 1 alias deprecated `renderworld`) | 39 |
-| | | `callback_arg/4` (hanya argumen bertipe CTJS yang pasti) | 16 |
+| | | `callback_arg/4` (argumen bertipe CTJS + `ctx` `GuiGraphicsExtractor`) | 19 |
+| | | `external_type/1` (tipe non-CTJS pada callback) | 1 |
 
 | `facts/methods.pl` | `scripts/extract_methods.py` (T11) | owner (61 `class/1` + 9 kelas trigger + 56 kelas bersarang + 5 supertipe) | 131 |
 | | | `method/4` (termasuk 569 akses properti bean, 10 vararg `inf`) | 2257 |
@@ -89,10 +90,12 @@ Pemetaan Kotlin → yang terlihat dari JS (detail di docstring `scripts/extract_
 - `callback_arg`: indeks 0-based atau `last` (argumen terakhir; `chat` dan `actionbar` meneruskan variabel
   kriteria dulu, lalu event). KDoc "Passes through" tidak dipakai sebagai sumber karena tidak sesuai kode
   (mis. `guirender` sebenarnya mengirim `ctx, mouseX, mouseY, screen`); sumbernya pemanggil
-  `TriggerType.X.triggerAll(...)`. Sengaja tidak ditulis (extractor akan memberi owner `?` → `UNRESOLVED`):
+  `TriggerType.X.triggerAll(...)`. Tipe non-CTJS yang dicatat eksplisit ditandai `external_type/1`
+  (saat ini `'GuiGraphicsExtractor'` untuk `ctx` di `renderoverlay`, `guirender`, `postguirender`).
+  Sengaja tidak ditulis (extractor akan memberi owner `?` → `UNRESOLVED`):
   `playerinteract[1]` (union Block/Entity/Item), `dropitem[2]` (CancellableEvent atau CallbackInfo),
   `entitydeath[0]` (`this` milik mixin, bukan pembungkus CTJS), semua `ci`/`cir` Mixin, dan argumen
-  primitif/Minecraft (`ctx`, `screen`, `packet`, ...).
+  primitif/Minecraft lain (`screen`, `packet`, ...).
 
 ## Regenerasi
 

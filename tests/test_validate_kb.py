@@ -65,10 +65,23 @@ def test_good_kb_has_no_violations(tmp_path):
     ("extends('D', 'E').\nsource(extends('D', 'E'), 'f.kt', 1).\nmethod('E', q, 0, 0).\n"
      "source(method('E', q, 0, 0), 'f.kt', 1).\ncomplete_owner('D').\nsource(complete_owner('D'), 'f.kt', 1).\n",
      "complete_owner"),  # parent E tidak complete
+    ("callback_arg(t, 0, ctx, 'GuiGraphicsTypo').\n"
+     "source(callback_arg(t, 0, ctx, 'GuiGraphicsTypo'), 'f.kt', 1).\n",
+     "callback_arg tipe"),  # salah ketik tanpa external_type tetap gagal
+    ("external_type('A').\nsource(external_type('A'), 'f.kt', 1).\n",
+     "external_type"),  # tidak boleh bertabrakan dengan owner CTJS
 ])
 def test_violations_detected(tmp_path, extra, expected):
     problems = run(tmp_path, GOOD + extra)
     assert any(expected in p for p in problems), problems
+
+
+def test_external_type_allows_callback_arg(tmp_path):
+    extra = (
+        "external_type('ExtCtx').\nsource(external_type('ExtCtx'), 'f.kt', 1).\n"
+        "callback_arg(t, 0, ctx, 'ExtCtx').\nsource(callback_arg(t, 0, ctx, 'ExtCtx'), 'f.kt', 2).\n"
+    )
+    assert run(tmp_path, GOOD + extra) == []
 
 
 @pytest.mark.skipif(not (CTJS_DIR / "src").exists(), reason="vendor/ctjs belum di-fetch")

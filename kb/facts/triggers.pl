@@ -82,6 +82,10 @@ source(trigger(postguirender, 'RegularTrigger'), 'src/main/kotlin/com/chattrigge
 trigger(spawnparticle, 'EventTrigger').
 source(trigger(spawnparticle, 'EventTrigger'), 'src/main/kotlin/com/chattriggers/ctjs/engine/Register.kt', 756).
 
+% --- external_type/1 ---
+external_type('GuiGraphicsExtractor').
+source(external_type('GuiGraphicsExtractor'), 'src/main/kotlin/com/chattriggers/ctjs/internal/engine/CTEvents.kt', 39).
+
 % --- callback_arg/4 ---
 callback_arg(chat, last, event, 'ChatTrigger.Event').
 source(callback_arg(chat, last, event, 'ChatTrigger.Event'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 229).
@@ -89,10 +93,16 @@ callback_arg(actionbar, last, event, 'ChatTrigger.Event').
 source(callback_arg(actionbar, last, event, 'ChatTrigger.Event'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 229).
 callback_arg(messagesent, 1, event, 'CancellableEvent').
 source(callback_arg(messagesent, 1, event, 'CancellableEvent'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 75).
+callback_arg(guirender, 0, ctx, 'GuiGraphicsExtractor').
+source(callback_arg(guirender, 0, ctx, 'GuiGraphicsExtractor'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 92).
+callback_arg(postguirender, 0, ctx, 'GuiGraphicsExtractor').
+source(callback_arg(postguirender, 0, ctx, 'GuiGraphicsExtractor'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 99).
 callback_arg(guikey, 3, event, 'CancellableEvent').
 source(callback_arg(guikey, 3, event, 'CancellableEvent'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 104).
 callback_arg(guimouseclick, 5, event, 'CancellableEvent').
 source(callback_arg(guimouseclick, 5, event, 'CancellableEvent'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/MouseListener.kt', 54).
+callback_arg(renderoverlay, 0, ctx, 'GuiGraphicsExtractor').
+source(callback_arg(renderoverlay, 0, ctx, 'GuiGraphicsExtractor'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 128).
 callback_arg(playerinteract, 0, interaction, 'PlayerInteraction').
 source(callback_arg(playerinteract, 0, interaction, 'PlayerInteraction'), 'src/main/kotlin/com/chattriggers/ctjs/internal/listeners/ClientListener.kt', 149).
 callback_arg(playerinteract, 2, event, 'CancellableEvent').

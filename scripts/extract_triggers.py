@@ -123,17 +123,29 @@ def check_modifiers() -> list[str]:
 
 
 CL = KT + "internal/listeners/ClientListener.kt"
-# Argumen callback yang tipe CTJS-nya pasti. Dikecualikan dengan sengaja (lihat kb/README.md):
+CT_EVENTS = KT + "internal/engine/CTEvents.kt"
+# Tipe non-CTJS (Minecraft) yang diteruskan ke callback; ditandai external_type/1 agar validate_kb
+# tetap menolak salah ketik sambil menjaga kelas non-CTJS terpisah dari class/1.
+EXTERNAL_TYPES: tuple[tuple[str, str, int, str], ...] = (
+    ("GuiGraphicsExtractor", CT_EVENTS, 39, "fun render(context: GuiGraphicsExtractor"),
+)
+# Argumen callback yang tipe CTJS-nya pasti, plus `ctx` (GuiGraphicsExtractor) pada trigger render.
+# Dikecualikan dengan sengaja (lihat kb/README.md):
 #   playerinteract[1] (union Block/Entity/Item), dropitem[2] (CancellableEvent atau CallbackInfo),
 #   entitydeath[0] (`this` milik mixin, bukan pembungkus CTJS), semua `ci`/`cir` (Mixin),
-#   dan argumen primitif/Minecraft (ctx, screen, packet, mouseX, ...).
+#   dan argumen primitif/Minecraft lain (screen, packet, mouseX, ...).
 CALLBACK_ARGS: tuple[CallbackArg, ...] = (
     CallbackArg("chat", "last", "event", "ChatTrigger.Event", CL, 229, "ChatTrigger.Event("),
     CallbackArg("actionbar", "last", "event", "ChatTrigger.Event", CL, 229, "ChatTrigger.Event("),
     CallbackArg("messagesent", 1, "event", "CancellableEvent", CL, 75, "CancellableEvent()"),
+    CallbackArg("guirender", 0, "ctx", "GuiGraphicsExtractor", CL, 92, "TriggerType.GUI_RENDER.triggerAll(ctx"),
+    CallbackArg("postguirender", 0, "ctx", "GuiGraphicsExtractor", CL, 99,
+                "TriggerType.POST_GUI_RENDER.triggerAll(ctx"),
     CallbackArg("guikey", 3, "event", "CancellableEvent", CL, 104, "CancellableEvent()"),
     CallbackArg("guimouseclick", 5, "event", "CancellableEvent", KT + "internal/listeners/MouseListener.kt", 54,
                 "CancellableEvent()"),
+    CallbackArg("renderoverlay", 0, "ctx", "GuiGraphicsExtractor", CL, 128,
+                "TriggerType.RENDER_OVERLAY.triggerAll(ctx)"),
     CallbackArg("playerinteract", 0, "interaction", "PlayerInteraction", CL, 149, "PlayerInteraction.AttackBlock"),
     CallbackArg("playerinteract", 2, "event", "CancellableEvent", CL, 146, "CancellableEvent()"),
     CallbackArg("renderentity", 0, "entity", "Entity", CL, 134, "Entity.fromMC(entity)"),
@@ -169,6 +181,13 @@ def generate() -> str:
     for t in triggers:
         fact = f"trigger({t.name}, '{t.cls}')"
         out += [f"{fact}.", f"source({fact}, '{REGISTER_PATH}', {t.line})."]
+    out += ["", "% --- external_type/1 ---"]
+    for name, file, line, needle in EXTERNAL_TYPES:
+        src_line = (CTJS_DIR / file).read_text(encoding="utf-8").splitlines()[line - 1]
+        if needle not in src_line:
+            raise ValueError(f"{file}:{line} tidak memuat {needle!r}: {src_line.strip()!r}")
+        fact = f"external_type({atom(name)})"
+        out += [f"{fact}.", f"source({fact}, '{file}', {line})."]
     out += ["", "% --- callback_arg/4 ---"]
     for ca in CALLBACK_ARGS:
         if ca.trigger not in known:

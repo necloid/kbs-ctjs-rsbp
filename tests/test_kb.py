@@ -122,3 +122,18 @@ def test_context_shows_how_to_register_a_trigger(kb):
     mods = trigger.split("modifiers: ")[1].split(", ")
     assert "register" not in mods  # bukan cara mendaftarkan trigger baru; membingungkan LLM
     assert "setCriteria" in mods
+
+
+def test_render_callback_ctx_resolves_to_external_type_and_is_unresolved(kb):
+    from kbs.extractor import extract
+    from kbs.pipeline import evaluate_code, _status
+
+    assert kb.callback_types("renderoverlay") == {0: "GuiGraphicsExtractor"}
+    assert "callback args [0] GuiGraphicsExtractor" in kb.context_for(["renderoverlay"])
+    bad_code = 'register("renderoverlay", (ctx) => { ctx.drawString("Halo", 10, 5, Renderer.WHITE); });'
+    ex = extract(bad_code, kb)
+    call_draw = next(u for u in ex.usages if u.kind == "call" and u.member == "drawString")
+    assert call_draw.owner == "GuiGraphicsExtractor"
+    v = kb.check(call_draw)
+    assert (v.status, v.rule, v.reason) == (Status.UNRESOLVED, "R0", "no_rule_applies")
+    assert _status(evaluate_code(bad_code, kb)) == "UNRESOLVED_API"
