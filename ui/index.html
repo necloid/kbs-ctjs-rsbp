@@ -4,289 +4,210 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KBS-CTJS</title>
-<meta name="claude:search" content="Local web interface for a knowledge-based system that checks LLM-written ChatTriggers JavaScript against a Prolog knowledge base. People paste code to get per-API verdicts with source evidence, browse experiment runs including the repair loop, and read hallucination metrics. Dark navy and ice-blue dashboard with a blue accent.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Local web interface for a knowledge-based system that checks LLM-written ChatTriggers JavaScript against a Prolog knowledge base. Paste code to get per-API verdicts with a step-by-step inference trace, browse experiment runs including the repair loop, and read hallucination metrics. Plain, readable layout with one blue accent.">
 <style>
-/* Tiga tampilan: cek kode, hasil eksperimen, metrik. Warna: dasar es #dff1f7, tinta #06222e, aksen biru; status hijau/kuning/merah. */
+/* Tiga tampilan: cek kode, hasil eksperimen, metrik. Prinsip: masalah dulu, kalimat biasa, sisanya dilipat. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#dff1f7, #041a23);
-  --surface: light-dark(#ffffff, #0a2c3a);
-  --surface-2: light-dark(#eef8fb, #0e3646);
-  --line: light-dark(#bfdde7, #1b4b5c);
-  --line-2: light-dark(#93c3d2, #2a6175);
-  --ink: light-dark(#06222e, #e3f3f8);
-  --ink-2: light-dark(#3f5d69, #95b6c1);
-  --band: light-dark(#06222e, #021219);
-  --band-ink: #e3f3f8;
-  --band-ink-2: #8fb3bf;
-  --accent: light-dark(#1f6fe0, #4f95ff);
-  --accent-ink: light-dark(#1a5bbf, #79adff);
-  --accent-soft: light-dark(#e1ecfc, #12304f);
-  --accent-band: #5aa0ff;
-  --good: light-dark(#0a8a3a, #3ddc84); --good-soft: light-dark(#dcf5e5, #0d3324);
-  --warn: light-dark(#94600a, #f6c14b); --warn-soft: light-dark(#fff0cf, #3a2c0b);
-  --bad: light-dark(#c4302b, #ff7b72); --bad-soft: light-dark(#fde3e1, #401816);
-  --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
-  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
-  --ease: cubic-bezier(.2, .8, .2, 1);
+  --bg: light-dark(#f6f7f9, #111418);
+  --surface: light-dark(#ffffff, #1a1e24);
+  --soft: light-dark(#f1f3f6, #232830);
+  --line: light-dark(#e2e5ea, #2e343d);
+  --ink: light-dark(#1b1f24, #e8eaed);
+  --ink-2: light-dark(#5b6470, #a0a8b3);
+  --accent: light-dark(#2563eb, #6ea0ff);
+  --accent-soft: light-dark(#e8efff, #1d2a44);
+  --good: light-dark(#16803c, #4ade80); --good-soft: light-dark(#e7f6ec, #15291d);
+  --warn: light-dark(#9a6200, #f5c04f); --warn-soft: light-dark(#fdf3dc, #2e2612);
+  --bad: light-dark(#c62828, #ff8a80); --bad-soft: light-dark(#fdecec, #33191a);
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
 }
-:root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 Inter, "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
-code, pre, textarea, .api, .code, .snippet { font-family: var(--mono); font-variant-ligatures: none; }
-button { font: inherit; color: inherit; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 system-ui, "Segoe UI", Roboto, sans-serif; }
+code, pre, textarea { font-family: var(--mono); font-size: 13px; font-variant-ligatures: none; }
+button, select, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-/* header */
-header { position: sticky; top: 0; z-index: 10; background: var(--band); color: var(--band-ink); display: flex; align-items: center; gap: 28px;
-  padding: 0 max(3vw, 16px); height: 60px; border-bottom: 1px solid #12394a; }
-.brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: -.01em; white-space: nowrap; }
-.brand svg { flex: none; }
-nav { display: flex; gap: 2px; height: 100%; position: relative; }
-nav button { border: 0; background: none; color: var(--band-ink-2); font-weight: 600; padding: 0 14px; cursor: pointer; transition: color .2s; height: 100%; }
-nav button:hover, nav button[aria-selected="true"] { color: #fff; }
-#nav-ink { position: absolute; bottom: 0; height: 3px; background: var(--accent); border-radius: 3px 3px 0 0; transition: left .35s var(--ease), width .35s var(--ease); }
-#meta { margin-left: auto; color: var(--band-ink-2); font-size: 12.5px; text-align: right; white-space: nowrap; }
-#meta strong { color: var(--band-ink); font-weight: 600; }
-
-main { padding: 24px max(3vw, 16px) 64px; max-width: 1480px; margin: 0 auto; }
-.view[hidden] { display: none !important; }
-.view.enter { animation: viewIn .45s var(--ease) both; }
-@keyframes viewIn { from { opacity: 0; transform: translateY(10px); } }
-.rise { animation: rise .55s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-.stack-gap > * + * { margin-top: 16px; }
-h2 { font-family: var(--display); font-size: 19px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 10px; line-height: 1.2; }
-h3 { font-size: 13.5px; margin: 0 0 8px; color: var(--ink-2); font-weight: 600; }
+h1, h2, h3 { line-height: 1.3; margin: 0; }
+h2 { font-size: 17px; font-weight: 600; margin-bottom: 12px; }
+h3 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
+p { margin: 0; }
 .muted { color: var(--ink-2); }
 .small { font-size: 13px; }
-.btn { border: 0; border-radius: 10px; padding: 10px 20px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff;
-  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--accent) 80%, transparent); transition: transform .15s, box-shadow .2s, filter .2s; }
-.btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { cursor: wait; filter: saturate(.6); }
-.btn.ghost { background: transparent; color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px currentColor; }
-.link { border: 0; background: none; color: var(--accent-ink); cursor: pointer; padding: 0; text-align: left; font-weight: 600; }
-.link:hover { text-decoration: underline; }
-select, input[type=search] { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); }
-
-/* badges: colour always with icon + text */
-.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-.badge.good { background: var(--good-soft); color: var(--good); }
-.badge.warn { background: var(--warn-soft); color: var(--warn); }
-.badge.bad { background: var(--bad-soft); color: var(--bad); }
-.badge.neutral { background: var(--surface-2); color: var(--ink-2); }
-.stamp { animation: stamp .5s var(--ease) both; animation-delay: var(--d, 0ms); }
-@keyframes stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-8deg); } 60% { opacity: 1; transform: scale(.94) rotate(1deg); } 100% { transform: none; } }
-
-/* ===== check ===== */
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
-.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
-.editor { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); border: 1px solid var(--line-2); border-radius: 12px;
-  background: var(--surface-2); overflow: hidden; height: 460px; }
-.gutter { padding: 12px 0; text-align: right; color: var(--ink-2); font: 13px/1.6 var(--mono); user-select: none; overflow: hidden; background: color-mix(in srgb, var(--line) 35%, transparent); }
-.gutter div { padding-right: 10px; position: relative; }
-.gutter div.bad { color: var(--bad); font-weight: 700; }
-.gutter div.bad::before, .gutter div.warn::before { content: ""; position: absolute; left: 6px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--bad); }
-.gutter div.warn::before { background: var(--warn); }
-textarea#code { border: 0; outline: 0; resize: none; padding: 12px; background: transparent; color: var(--ink); font-size: 13px; line-height: 1.6; tab-size: 2; white-space: pre; overflow: auto; }
-.scan { position: absolute; left: 0; right: 0; top: 0; height: 64px; pointer-events: none; opacity: 0;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 22%, transparent) 85%, var(--accent) 100%); }
-.editor.busy .scan { opacity: 1; animation: scan 1.1s var(--ease) infinite; }
-@keyframes scan { from { transform: translateY(-64px); } to { transform: translateY(460px); } }
-.verdict-head { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-.verdict-head.good { background: var(--good-soft); } .verdict-head.warn { background: var(--warn-soft); } .verdict-head.bad { background: var(--bad-soft); }
-.verdict-head .big { font: 700 21px/1.15 var(--display); letter-spacing: -.01em; }
-.verdict-head .seal { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font: 700 24px var(--display); color: #fff; flex: none; }
-.verdict-head.good .seal { background: var(--good); } .verdict-head.warn .seal { background: var(--warn); } .verdict-head.bad .seal { background: var(--bad); }
-.tally { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-.issues { background: var(--band); color: var(--band-ink); padding: 12px 14px; border-radius: 10px; white-space: pre-wrap; margin: 0 0 16px; font-size: 12.5px; position: relative; }
-.empty { padding: 48px 20px; text-align: center; color: var(--ink-2); }
-.empty svg { display: block; margin: 0 auto 14px; }
-
-/* verdict table */
-.scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-tbody tr.rise { animation-duration: .45s; }
-tr.v-bad td { background: color-mix(in srgb, var(--bad-soft) 75%, transparent); }
-tr.v-bad td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
-.api { font-size: 12.5px; overflow-wrap: anywhere; }
-td .api { min-width: 170px; }
-.sig { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); margin-top: 3px; overflow-wrap: anywhere; }
-.sig::before { content: "↳ "; color: var(--accent); }
-details.ctx pre { max-height: 360px; overflow: auto; }
-.delta { font-size: 12px; }
-button.why { font-size: 12px; margin-top: 4px; display: inline-block; }
-tr.explain-row > td { background: var(--surface-2); padding: 14px 16px 16px; }
-.explain { display: grid; gap: 14px; animation: rise .35s var(--ease) both; }
-.explain h4 { margin: 0 0 6px; font: 600 12px/1.3 var(--sans, inherit); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
-.explain .step-n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; margin-right: 6px; }
-.explain code.q { display: block; background: var(--band); color: var(--band-ink); padding: 8px 12px; border-radius: 8px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.rchain { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.rchain span { font: 600 12px var(--mono); padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); cursor: help; }
-.rchain span.failed { color: var(--ink-2); text-decoration: line-through; opacity: .75; }
-.rchain span.fired { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 3px var(--accent-soft); }
-.rchain span.skipped { color: var(--ink-2); opacity: .45; border-style: dashed; }
-.rchain i { color: var(--ink-2); font-style: normal; font-size: 11px; }
-.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.facts li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: baseline; }
-.facts .f { font-family: var(--mono); font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
-.facts .mark { color: var(--accent); font-weight: 700; }
-.explain pre.clause { margin: 0; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 8px; font-size: 12px; white-space: pre; overflow-x: auto; }
-.explain .concl { padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
-.status-why { margin: -6px 0 16px; font-size: 13.5px; }
-button.src { white-space: nowrap; font-family: var(--mono); font-size: 12px; }
-.snippet { margin: 6px 0 8px; background: var(--band); color: var(--band-ink); border-radius: 8px; padding: 8px 0; overflow-x: auto; animation: rise .35s var(--ease) both; }
-.snippet .ln { display: inline-block; width: 46px; padding-right: 10px; text-align: right; color: var(--band-ink-2); user-select: none; }
-.snippet div { white-space: pre; font-size: 12px; padding-right: 10px; }
-.snippet div.hit { background: color-mix(in srgb, var(--accent) 28%, transparent); }
-.snippet .path { font-size: 11.5px; color: var(--band-ink-2); padding: 0 12px 6px; white-space: normal; overflow-wrap: anywhere; }
-
-/* code blocks */
-.code { background: var(--surface-2); border-radius: 10px; padding: 8px 0; overflow-x: auto; margin: 0 0 12px; }
-.code div { white-space: pre; font-size: 12.5px; line-height: 1.6; padding-right: 12px; }
-.code .ln { display: inline-block; width: 40px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
-.code div.bad { background: var(--bad-soft); box-shadow: inset 3px 0 0 var(--bad); }
-
-/* ===== results ===== */
-.res-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
-.side { position: sticky; top: 76px; }
-.filters { display: grid; gap: 8px; margin-bottom: 10px; }
-.filters label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
-.case-list { max-height: calc(100vh - 300px); overflow-y: auto; margin: 0 -18px -18px; padding-bottom: 6px; }
-.case-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 18px; width: 100%;
-  background: none; border: 0; border-top: 1px solid var(--line); text-align: left; cursor: pointer; transition: background .2s; position: relative; }
-.case-row:hover { background: var(--surface-2); }
-.case-row[aria-current="true"] { background: var(--accent-soft); }
-.case-row[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-.case-row .id { font: 600 14px var(--mono); }
-.case-row .req { font-size: 12.5px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.mini { display: grid; grid-template-columns: repeat(3, 15px); gap: 2px; }
-.mini span { width: 15px; height: 15px; border-radius: 4px; font-size: 9.5px; line-height: 15px; text-align: center; color: #fff; font-weight: 800; }
-.mini .good { background: var(--good); } .mini .warn { background: var(--warn); } .mini .bad { background: var(--bad); }
-.mini .none { background: var(--line); }
-.case-row:hover .mini span { animation: pop .35s var(--ease) both; }
-.case-row:hover .mini span:nth-child(3n+2) { animation-delay: 30ms; } .case-row:hover .mini span:nth-child(3n) { animation-delay: 60ms; }
-@keyframes pop { 50% { transform: scale(1.25); } }
-.keyline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 12.5px; color: var(--ink-2); margin-bottom: 4px; }
-.req-big { font: 600 clamp(19px, 2vw, 24px)/1.25 var(--display); letter-spacing: -.01em; margin: 6px 0 12px; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.chip { font: 12.5px var(--mono); padding: 2px 9px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--line); }
-.chip.forbid { text-decoration: line-through; color: var(--bad); background: var(--bad-soft); border-color: transparent; }
-.matrix { display: grid; grid-template-columns: 150px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch; margin-top: 16px; }
-.matrix .hd { font-size: 12.5px; color: var(--ink-2); font-weight: 600; align-self: center; }
-.cell { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); cursor: pointer; display: flex; align-items: center;
-  transition: transform .15s, border-color .2s, box-shadow .2s; }
-.cell:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--line-2); }
-.cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
-.cell:disabled { cursor: default; opacity: .5; }
-.runbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.runbar strong { font-family: var(--display); font-size: 17px; }
-.steps { position: relative; padding-left: 34px; }
-.steps::before { content: ""; position: absolute; left: 13px; top: 18px; bottom: 18px; width: 2px; background: var(--line-2); }
-.step { position: relative; }
-.step + .step { margin-top: 14px; }
-.step .dot { position: absolute; left: -34px; top: 14px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
-  font: 700 13px var(--display); color: #fff; background: var(--ink-2); box-shadow: 0 0 0 4px var(--bg); }
-.step.good .dot { background: var(--good); } .step.bad .dot { background: var(--bad); } .step.warn .dot { background: var(--warn); }
-.step.repair .dot { background: var(--accent); }
-.repair-card { background: var(--band); color: var(--band-ink); border-radius: 12px; padding: 12px 14px; }
-.repair-card strong { color: var(--accent-band); font-family: var(--display); }
-.repair-card pre { margin: 6px 0 0; white-space: pre-wrap; font-size: 12.5px; }
-.att-head { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-.att-head strong { font-family: var(--display); font-size: 16px; margin-right: 4px; }
-details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin-top: 8px; }
-details.card { padding: 12px 18px; }
-details.card summary { margin: 0; color: var(--ink); }
-.stack-gap > details.card + details.card { margin-top: 8px; }
-details pre { background: var(--surface-2); padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; font-size: 12.5px; }
-
-/* ===== metrics ===== */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.tile { position: relative; overflow: hidden; }
-.tile.hot { background: var(--band); color: var(--band-ink); border-color: var(--band); }
-.tile.hot .sub, .tile.hot .label { color: var(--band-ink-2); }
-.tile .label { font: 600 13px var(--mono); color: var(--ink-2); }
-.tile .bigv { font: 700 clamp(32px, 3.4vw, 42px)/1.05 var(--display); letter-spacing: -.02em; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
-.tile.hot .bigv { color: var(--accent-band); }
-.tile .sub { font-size: 12.5px; color: var(--ink-2); }
-.spark { height: 6px; border-radius: 6px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
-.tile.hot .spark { background: #12394a; }
-.spark i { display: block; height: 100%; width: 0; background: var(--line-2); border-radius: 6px; transition: width 1.1s var(--ease); }
-.tile.hot .spark i { background: var(--accent-band); }
-.stackbar { display: flex; height: 30px; border-radius: 8px; overflow: hidden; gap: 2px; background: var(--surface); }
-.stackbar span { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden;
-  width: 0; transition: width 1s var(--ease); }
-.stackbar .good { background: var(--good); } .stackbar .warn { background: var(--warn); } .stackbar .bad { background: var(--bad); } .stackbar .rep { background: color-mix(in srgb, var(--bad) 55%, #000); }
-.st-rows { display: grid; gap: 12px; }
-.st-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; }
-.keys { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); margin-top: 12px; }
-.keys i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.heat td.h { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; border-radius: 6px; }
-.heat { border-collapse: separate; border-spacing: 3px; }
-.heat th, .heat td { border: 0; }
-.heat td.api { white-space: nowrap; overflow-wrap: normal; }
-.kv td:first-child { color: var(--ink-2); width: 42%; }
-.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 12px; }
-.figs img { max-width: 100%; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
 .err { color: var(--bad); }
-.tip { position: fixed; pointer-events: none; background: var(--band); color: var(--band-ink); padding: 7px 11px; border-radius: 8px; font-size: 12.5px; z-index: 30; white-space: nowrap; }
 
-@media (max-width: 1000px) {
-  .two, .res-grid { grid-template-columns: minmax(0, 1fr); }
+/* layout */
+header { background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1320px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 24px; height: 52px; }
+.brand { font-weight: 700; }
+nav { display: flex; gap: 4px; height: 100%; }
+nav button { border: 0; background: none; padding: 0 12px; cursor: pointer; color: var(--ink-2); border-bottom: 2px solid transparent; }
+nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+#meta { margin-left: auto; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+main { max-width: 1320px; margin: 0 auto; padding: 20px; }
+.view[hidden] { display: none; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+
+/* controls */
+.btn { border: 0; border-radius: 8px; padding: 8px 18px; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; }
+.btn:disabled { opacity: .6; cursor: wait; }
+.link { border: 0; background: none; padding: 0; cursor: pointer; color: var(--accent); font-size: 13px; }
+.link:hover { text-decoration: underline; }
+select, input[type=search] { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.toolbar select { flex: 1; }
+
+/* editor */
+.editor { display: grid; grid-template-columns: 44px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 8px; background: var(--soft); height: 440px; overflow: hidden; }
+.gutter { padding: 12px 0; text-align: right; color: var(--ink-2); font: 13px/1.6 var(--mono); user-select: none; overflow: hidden; }
+.gutter div { padding-right: 10px; }
+.gutter div.bad { color: var(--bad); font-weight: 700; background: var(--bad-soft); }
+.gutter div.warn { color: var(--warn); font-weight: 700; }
+textarea#code { border: 0; outline: 0; resize: none; padding: 12px; background: transparent; line-height: 1.6; tab-size: 2; white-space: pre; overflow: auto; }
+
+/* status dot + label */
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-2); flex: none; }
+.good .dot, .dot.good { background: var(--good); } .warn .dot, .dot.warn { background: var(--warn); } .bad .dot, .dot.bad { background: var(--bad); }
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tag.good { color: var(--good); } .tag.warn { color: var(--warn); } .tag.bad { color: var(--bad); }
+
+/* summary */
+.summary { padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+.summary.good { background: var(--good-soft); } .summary.warn { background: var(--warn-soft); } .summary.bad { background: var(--bad-soft); }
+.summary .title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+.summary .title .dot { width: 12px; height: 12px; }
+.summary p { margin-top: 6px; }
+.counts { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+
+/* verdict items */
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.item { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--surface); }
+.item.bad { border-left-color: var(--bad); } .item.warn { border-left-color: var(--warn); } .item.good { border-left-color: var(--good); }
+.item-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.item-head .ln { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.item-head code { font-weight: 600; overflow-wrap: anywhere; }
+.item-head .tag { margin-left: auto; }
+.item > p { margin-top: 6px; }
+.item .sig { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+.item .actions { margin-top: 6px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { border-top: 1px solid var(--line); padding: 8px 0; }
+.rows > li:first-child { border-top: 0; }
+.rows .row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; }
+.rows .row code { overflow-wrap: anywhere; }
+details.group { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+details.group > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details.group > summary .muted { font-weight: 400; }
+details.group[open] > summary { margin-bottom: 8px; }
+
+/* reasoning */
+.reason { margin-top: 10px; padding: 14px; background: var(--soft); border-radius: 8px; display: grid; gap: 14px; font-size: 14px; }
+.reason .step-t { font-weight: 600; margin-bottom: 4px; }
+.reason code.q { display: block; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chain { display: flex; flex-wrap: wrap; gap: 4px; }
+.chain span { font: 600 12px var(--mono); padding: 2px 7px; border-radius: 5px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+.chain span.failed { text-decoration: line-through; }
+.chain span.skipped { opacity: .45; }
+.chain span.fired { background: var(--accent); border-color: var(--accent); color: #fff; }
+.legend { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+.facts { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.facts .f { display: block; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.reason pre.clause { margin: 0; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; font-size: 12.5px; }
+.snippet { margin-top: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 0; overflow-x: auto; font: 12px/1.55 var(--mono); }
+.snippet div { white-space: pre; padding-right: 10px; }
+.snippet div.hit { background: var(--accent-soft); }
+.snippet .n { display: inline-block; width: 44px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
+.snippet .path { padding: 0 10px 4px; color: var(--ink-2); white-space: normal; overflow-wrap: anywhere; }
+pre.box { margin: 0; padding: 10px 12px; background: var(--soft); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+details > summary { cursor: pointer; }
+details.plain { margin-top: 12px; }
+details.plain > summary { font-size: 13px; color: var(--ink-2); }
+details.plain pre { margin: 8px 0 0; max-height: 380px; overflow: auto; }
+
+/* code view */
+.code { background: var(--soft); border-radius: 8px; padding: 8px 0; overflow-x: auto; font: 13px/1.6 var(--mono); }
+.code div { white-space: pre; padding-right: 12px; }
+.code div.bad { background: var(--bad-soft); }
+.code .n { display: inline-block; width: 40px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
+
+/* results */
+.res { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
+.side { padding: 0; overflow: hidden; position: sticky; top: 12px; }
+.filters { padding: 14px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+.filters label { font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.case-list { max-height: calc(100vh - 230px); overflow-y: auto; }
+.case-row { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 10px 14px; cursor: pointer; }
+.case-row:hover { background: var(--soft); }
+.case-row[aria-current="true"] { background: var(--accent-soft); }
+.case-row .id { font: 600 13px var(--mono); }
+.case-row .req { font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.case-row .kbs { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.req-big { font-size: 17px; font-weight: 600; margin: 4px 0 8px; }
+.facts-line { font-size: 13px; color: var(--ink-2); }
+.facts-line code { color: var(--ink); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.runs { margin-top: 16px; }
+.runs td { padding: 4px; }
+.runs td:first-child { padding-left: 0; font-size: 14px; white-space: nowrap; }
+.cell { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 6px 10px; cursor: pointer; text-align: left; }
+.cell:hover:not(:disabled) { border-color: var(--ink-2); }
+.cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cell:disabled { cursor: default; color: var(--ink-2); }
+.attempt { margin-top: 20px; }
+.attempt { border-top: 1px solid var(--line); padding-top: 14px; }
+.attempt-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; cursor: pointer; list-style: none; }
+.attempt-head::-webkit-details-marker { display: none; }
+.attempt-head h3::before { content: "▸ "; color: var(--ink-2); }
+.attempt[open] > .attempt-head { margin-bottom: 10px; }
+.attempt[open] > .attempt-head h3::before { content: "▾ "; }
+.attempt-head h3 { margin: 0; font-size: 15px; }
+.repair { margin-top: 20px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.repair pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* metrics */
+.stack > * + * { margin-top: 20px; }
+.hbars { display: grid; gap: 12px; }
+.hbar { display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; gap: 12px; align-items: center; }
+.hbar .track { height: 14px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.hbar .fill { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.hbar .val { font-variant-numeric: tabular-nums; font-size: 14px; }
+.hbar .val .muted { display: block; font-size: 12.5px; }
+.notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+.notes b { font-weight: 600; }
+
+@media (max-width: 980px) {
+  .cols, .res { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; }
-  .case-list { max-height: 360px; }
-}
-@media (max-width: 700px) {
-  header { gap: 10px; height: auto; flex-wrap: wrap; padding-top: 10px; }
-  nav { height: 44px; width: 100%; overflow-x: auto; }
-  #meta { display: none; }
-  .st-row { grid-template-columns: minmax(0, 1fr); }
-  .matrix { grid-template-columns: 90px repeat(3, minmax(0, 1fr)); }
-  .cell .badge { font-size: 0; padding: 4px 7px; } .cell .badge::first-letter { font-size: 13px; }
-  .editor { height: 340px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .case-list { max-height: 320px; }
+  .hbar { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="#1f6fe0"/><path d="M7 13.5l4 4 8-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    KBS-CTJS
+  <div class="bar">
+    <div class="brand">KBS-CTJS</div>
+    <nav role="tablist">
+      <button role="tab" data-view="check" aria-selected="true">Cek kode</button>
+      <button role="tab" data-view="results" aria-selected="false">Hasil eksperimen</button>
+      <button role="tab" data-view="metrics" aria-selected="false">Metrik</button>
+    </nav>
+    <div id="meta"></div>
   </div>
-  <nav role="tablist" id="nav">
-    <button role="tab" data-view="check" aria-selected="true">Cek kode</button>
-    <button role="tab" data-view="results" aria-selected="false">Hasil eksperimen</button>
-    <button role="tab" data-view="metrics" aria-selected="false">Metrik</button>
-    <span id="nav-ink"></span>
-  </nav>
-  <div id="meta"></div>
 </header>
 <main>
 
-<!-- ================= CEK KODE ================= -->
 <section class="view" id="view-check">
-  <div class="two">
+  <div class="cols">
     <div class="card">
-      <h2>Kode JavaScript</h2>
       <div class="toolbar">
         <select id="examples" aria-label="Contoh kode"><option value="">Muat contoh…</option></select>
         <button class="btn" id="run-check" title="Ctrl+Enter">Periksa</button>
       </div>
-      <div class="editor" id="editor">
+      <div class="editor">
         <div class="gutter" id="gutter" aria-hidden="true"></div>
         <textarea id="code" spellcheck="false" aria-label="Kode JavaScript">register("chat", (event) => {
   const msg = ChatLib.getChatMessage(event);
@@ -297,190 +218,169 @@ register("renderOverlay", () => {
   Renderer.drawStringWithShadow("Hi", 5, 5);
 });
 </textarea>
-        <div class="scan"></div>
       </div>
+      <p class="small muted" style="margin-top:8px">Kode tidak dijalankan: hanya <code>node --check</code> dan rule engine Prolog.</p>
     </div>
-    <div class="card" id="check-out">
-      <div class="empty">
-        <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2" stroke-dasharray="5 6"/><path d="M24 37l8 8 16-18" stroke="#1f6fe0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Belum diperiksa
-      </div>
-    </div>
+    <div class="card" id="check-out"><p class="muted">Tempel kode lalu tekan <b>Periksa</b> (Ctrl+Enter).</p></div>
   </div>
 </section>
 
-<!-- ================= HASIL ================= -->
 <section class="view" id="view-results" hidden>
-  <div class="res-grid">
+  <div class="res">
     <div class="card side">
       <div class="filters">
-        <input type="search" id="case-search" placeholder="Cari id atau permintaan…" aria-label="Cari kasus">
+        <input type="search" id="case-search" placeholder="Cari kasus…" aria-label="Cari kasus">
         <select id="case-cat" aria-label="Kategori"><option value="">Semua kategori</option></select>
-        <label><input type="checkbox" id="only-repaired"> Ada perbaikan</label>
+        <label><input type="checkbox" id="only-repaired"> Hanya yang melewati perbaikan</label>
       </div>
       <div class="case-list" id="case-list"></div>
     </div>
-    <div id="case-detail"><div class="card empty">Memuat…</div></div>
+    <div id="case-detail"><div class="card muted">Memuat…</div></div>
   </div>
 </section>
 
-<!-- ================= METRIK ================= -->
 <section class="view" id="view-metrics" hidden>
-  <div id="metrics-out"><div class="card empty">Memuat…</div></div>
+  <div id="metrics-out"><div class="card muted">Memuat…</div></div>
 </section>
-</main>
-<div class="tip" id="tip" hidden></div>
 
+</main>
 <script>
 {
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const api = async (path, opts) => {
   const r = await fetch(path, opts);
   const j = await r.json().catch(() => ({error: r.statusText}));
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 };
-const CONFIG_LABEL = {llm_only: "LLM saja", llm_context: "LLM + konteks KB", llm_kbs: "LLM + KBS", "llm_kbs@first": "LLM + KBS, sebelum perbaikan"};
-const ICON = {good: "✓", warn: "?", bad: "✕", neutral: "·"};
-const VERDICT_TONE = {VERIFIED: "good", UNRESOLVED: "warn", UNSUPPORTED: "bad"};
-const FINAL_TONE = {SUCCESS: "good", UNRESOLVED_API: "warn", VALIDATION_FAILED: "bad", MAX_REPAIRS_EXCEEDED: "bad", FAILED: "bad"};
-const badge = (text, tone, cls = "") => `<span class="badge ${tone} ${cls}">${ICON[tone] || ""} ${esc(text)}</span>`;
-const REASON = {  // reason dari kb/rules.pl
-  member_found: "member ada di kelas atau induknya", builtin_trigger: "trigger bawaan", custom_trigger: "custom trigger di kode ini",
-  modifier_found: "modifier trigger valid", known_class: "kelas CTJS", known_global: "global CTJS",
-  removed_method: "metode dihapus di CTJS 3", removed_trigger: "trigger dihapus di CTJS 3", removed_class: "kelas dihapus di CTJS 3",
-  unknown_trigger: "trigger tidak ada", unknown_member: "member tidak ada", unknown_modifier: "modifier tidak ada untuk trigger ini",
-  unknown_global: "bukan global ChatTriggers", unknown_owner: "tipe objek tidak diketahui", java_access: "akses kelas Java",
-  owner_incomplete: "daftar member kelas belum lengkap di KB", no_rule_applies: "tidak ada aturan yang berlaku",
-  external_global: "global non-CTJS",
-};
-const reasonText = r => {
-  if (!r) return "";
-  if (r.startsWith("arg_count(")) return "jumlah argumen salah: " + esc(r.slice(10, -1));
-  return REASON[r] ? `<span title="${esc(r)}">${REASON[r]}</span>` : esc(r);
-};
-const symbol = u => u.kind === "call" ? `${u.owner ?? "?"}.${u.member}${u.arg_count == null ? "" : "(" + u.arg_count + " arg)"}`
-  : u.kind === "chain" ? `register("${u.owner}").${u.member}` : u.kind === "trigger" ? `register("${u.member}")` : u.member;
-const KIND = {call: "panggilan", chain: "modifier", trigger: "trigger", class_ref: "kelas/global", java_access: "Java"};
-const pct = (x, d = 1) => x == null ? "—" : (x * 100).toFixed(d) + "%";
+const short = path => String(path || "").split(/[\\/]/).slice(-2).join("/");
+const pct = (x, d = 1) => x == null ? "—" : (x * 100).toLocaleString("id-ID", {minimumFractionDigits: d, maximumFractionDigits: d}) + "%";
 
-function countUp(el, to, fmt, ms = 1100) {
-  if (REDUCED) { el.textContent = fmt(to); return; }
-  const t0 = performance.now();
-  const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-const later = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
-
-const INDEX_P = api("/api/index");
-const METRICS_P = api("/api/metrics");
-let INDEX = null;
+const CONFIG_LABEL = {llm_only: "LLM saja", llm_context: "LLM + konteks KB", llm_kbs: "LLM + KBS", "llm_kbs@first": "LLM + KBS (sebelum perbaikan)"};
+const FINAL = {  // status akhir -> [label, tone]
+  SUCCESS: ["Lolos", "good"], UNRESOLVED_API: ["Belum pasti", "warn"], VALIDATION_FAILED: ["Gagal validasi", "bad"],
+  MAX_REPAIRS_EXCEEDED: ["Batas perbaikan habis", "bad"], FAILED: ["Ditolak", "bad"],
+};
+const VERDICT = {VERIFIED: ["Valid", "good"], UNRESOLVED: ["Belum pasti", "warn"], UNSUPPORTED: ["Tidak valid", "bad"]};
+const CTJS_UNRESOLVED = new Set(["owner_incomplete", "no_rule_applies"]);  // = kbs.pipeline.CTJS_UNRESOLVED_REASONS
+const tag = ([label, tone], title = "") => `<span class="tag ${tone}" title="${esc(title)}"><span class="dot"></span>${esc(label)}</span>`;
+const symbol = u => u.kind === "call" ? `${u.owner ?? "?"}.${u.member}${u.arg_count == null ? "" : "(…)"}`
+  : u.kind === "chain" ? `register("${u.owner}").${u.member}()` : u.kind === "trigger" ? `register("${u.member}")` : u.member;
 
 /* ---------- tabs ---------- */
-const VIEWS = ["check", "results", "metrics"];
 const loaded = {};
-function moveInk() {
-  const b = $(`nav button[aria-selected="true"]`), ink = $("#nav-ink");
-  if (b) { ink.style.left = b.offsetLeft + 10 + "px"; ink.style.width = b.offsetWidth - 20 + "px"; }
-}
-function show(view, opts = {}) {
-  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
-  document.querySelectorAll(".view").forEach(s => {
-    const on = s.id === "view-" + view;
-    s.hidden = !on;
-    if (on) { s.classList.remove("enter"); void s.offsetWidth; s.classList.add("enter"); }
-  });
-  moveInk();
-  if (!loaded[view]) { loaded[view] = true; ({results: loadResults, metrics: loadMetrics}[view] || (() => {}))(opts); }
-  else if (view === "results" && opts.caseId) selectCase(opts.caseId, opts);
+function show(view) {
+  $$("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
+  $$(".view").forEach(s => s.hidden = s.id !== "view-" + view);
   history.replaceState(null, "", "#" + view);
+  if (!loaded[view]) { loaded[view] = true; ({results: loadResults, metrics: loadMetrics})[view]?.(); }
 }
-document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
-addEventListener("resize", moveInk);
-document.fonts?.ready.then(moveInk);
+$$("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+const INDEX_P = api("/api/index");
+const METRICS_P = api("/api/metrics");
 
-/* ---------- verdict table + source evidence ---------- */
+/* ---------- verdicts: grouping, items, reasoning ---------- */
 const VREG = [];
-function verdictTable(verdicts, {showAll = true, animate = false} = {}) {
-  const rows = verdicts.filter(v => showAll || v.status !== "VERIFIED");
-  if (!rows.length) return `<p class="muted small">Tidak ada pemakaian API ${showAll ? "" : "yang bermasalah "}terdeteksi.</p>`;
-  return `<div class="scroll"><table><thead><tr><th class="num">Baris</th><th>API</th><th>Putusan</th><th>Aturan</th><th>Bukti</th></tr></thead><tbody>` +
-    rows.map((v, i) => {
-      const tone = VERDICT_TONE[v.status] || "neutral", d = animate ? `style="--d:${120 + i * 55}ms"` : "";
-      const ev = (v.evidence || []).map(e => e.file.startsWith("<") || e.file.startsWith("docs/")
-          ? `<div class="small muted api">${esc(e.file)}:${esc(e.line)}</div>`
-          : `<div><button class="link src" data-file="${esc(e.file)}" data-line="${esc(e.line)}" title="${esc(e.fact)}">${esc(e.file.split("/").pop())}:${esc(e.line)}</button></div>`
-        ).join("") || '<span class="muted small">—</span>';
-      const repl = v.replacement ? `<div class="small">Pengganti: <code>${esc(v.replacement)}</code></div>` : "";
-      const ht = v.hallucination_type ? ` <span class="badge neutral">${esc(v.hallucination_type)}</span>` : "";
-      return `<tr class="${v.status === "UNSUPPORTED" ? "v-bad" : ""} ${animate ? "rise" : ""}" ${d}>
-        <td class="num">${esc(v.usage.line ?? "?")}</td>
-        <td><div class="api">${esc(symbol(v.usage))}</div>${(v.signature || []).map(x => `<div class="sig" title="tanda tangan dari kb/signatures.json">${esc(x)}</div>`).join("")}</td>
-        <td>${badge(v.status, tone, animate ? "stamp" : "")}${ht}${v.explanation ? `<div><button class="link why" data-v="${VREG.push(v) - 1}" aria-expanded="false">Kenapa? ▸</button></div>` : ""}</td>
-        <td><strong>${esc(v.rule)}</strong> · ${reasonText(v.reason)}${repl}</td>
-        <td>${ev}</td></tr>`;
-    }).join("") + "</tbody></table></div>";
+function groupVerdicts(vs) {
+  const g = {bad: [], warn: [], good: [], out: []};
+  vs.forEach(v => {
+    if (v.status === "UNSUPPORTED") g.bad.push(v);
+    else if (v.status === "VERIFIED") g.good.push(v);
+    else if (CTJS_UNRESOLVED.has(v.reason)) g.warn.push(v);
+    else g.out.push(v);
+  });
+  return g;
 }
-document.addEventListener("click", async e => {
-  const b = e.target.closest("button.src");
-  if (!b) return;
-  const key = b.dataset.file + ":" + b.dataset.line, tr = b.closest("tr");
-  const next = tr.nextElementSibling;
-  if (next?.classList.contains("snip-row")) { const same = next.dataset.key === key; next.remove(); if (same) return; }
-  const row = document.createElement("tr");
-  row.className = "snip-row"; row.dataset.key = key;
-  try {
-    const s = await api(`/api/source?file=${encodeURIComponent(b.dataset.file)}&line=${encodeURIComponent(b.dataset.line)}`);
-    row.innerHTML = `<td colspan="5"><div class="snippet"><div class="path">vendor/ctjs/${esc(s.file)}</div>` + s.lines.map(([n, t]) =>
-      `<div class="${n === s.line ? "hit" : ""}"><span class="ln">${n}</span>${esc(t)}</div>`).join("") + `</div></td>`;
-  } catch (err) { row.innerHTML = `<td colspan="5" class="err small">source tidak tersedia (${esc(err.message)})</td>`; }
-  tr.after(row);
-});
-function explainHTML(v) {
-  const e = v.explanation, tone = VERDICT_TONE[v.status] || "neutral";
-  const chain = e.order.map((o, i) => `<span class="${o.state}" title="${esc(o.label)} — ${o.state === "fired" ? "terpicu" : o.state === "failed" ? "dicoba, tidak terbukti" : "tidak dicoba (aturan pertama yang berlaku menang)"}">${esc(o.rule)}</span>${i < e.order.length - 1 ? "<i>→</i>" : ""}`).join("");
-  const fired = e.order.find(o => o.state === "fired");
-  const facts = e.facts.length ? `<ul class="facts">${e.facts.map(f => `<li><span class="mark">⊢</span><div>${esc(f.text)}<div class="f">${esc(f.fact)}</div></div>${
-      f.file && !f.file.startsWith("<") && !f.file.startsWith("docs/") ? `<button class="link src" data-file="${esc(f.file)}" data-line="${esc(f.line)}">${esc(f.file.split("/").pop())}:${esc(f.line)}</button>` : `<span class="small muted">${esc(f.file || "")}</span>`}</li>`).join("")}</ul>`
-    : `<p class="small muted" style="margin:0">Aturan ini tidak memerlukan fakta: kesimpulan diambil dari bentuk pemakaian atau dari <em>tidak adanya</em> bukti.</p>`;
-  return `<div class="explain">
-    <div><h4><span class="step-n">1</span>Kueri ke rule engine (baris ${esc(v.usage.line ?? "?")})</h4><code class="q">?- ${esc(e.query)}.</code></div>
-    <div><h4><span class="step-n">2</span>Aturan dicoba berurutan, yang pertama terbukti menang</h4><div class="rchain">${chain}</div>
-      ${fired ? `<p class="small" style="margin:6px 0 0"><strong>${esc(fired.rule)}</strong>: ${esc(fired.label)}</p>` : ""}</div>
-    <div><h4><span class="step-n">3</span>Fakta KB yang membuktikannya</h4>${facts}</div>
-    ${e.clause ? `<div><h4><span class="step-n">4</span>Klausa Prolog yang terpicu · kb/rules.pl:${esc(e.clause.line)}</h4><pre class="clause">${esc(e.clause.text)}</pre></div>` : ""}
-    <div><h4><span class="step-n">${e.clause ? 5 : 4}</span>Kesimpulan</h4><div class="concl">${badge(v.status, tone)} ${esc(e.conclusion)}
-      ${v.replacement ? `<div class="small" style="margin-top:6px">Pengganti yang disarankan: <code>${esc(v.replacement)}</code></div>` : ""}
-      ${e.hallucination ? `<div class="small muted" style="margin-top:6px">Jenis halusinasi: ${esc(e.hallucination)}</div>` : ""}</div></div>
+function dedupe(vs) {  // pemakaian yang sama (simbol + putusan + alasan) di beberapa baris -> satu entri
+  const m = new Map();
+  vs.forEach(v => {
+    const k = [symbol(v.usage), v.status, v.reason, v.rule].join("|");
+    if (!m.has(k)) m.set(k, {v, lines: []});
+    if (v.usage.line != null && !m.get(k).lines.includes(v.usage.line)) m.get(k).lines.push(v.usage.line);
+  });
+  return [...m.values()];
+}
+const lineText = lines => lines.length ? `baris ${lines.join(", ")}` : "baris ?";
+function whyButton(v, withSentence) {
+  return v.explanation ? `<button class="link why" data-v="${VREG.push(v) - 1}" data-c="${withSentence ? 1 : 0}" aria-expanded="false">Lihat penalaran</button><div class="reason-slot"></div>` : "";
+}
+function item({v, lines}) {  // kartu untuk masalah / belum pasti
+  const st = VERDICT[v.status] || ["?", ""];
+  const sig = v.status !== "VERIFIED" && v.signature?.length ? `<div class="sig">Signature yang benar: <code>${esc(v.signature.join("  |  "))}</code></div>` : "";
+  return `<li class="item ${st[1]}">
+    <div class="item-head"><code>${esc(symbol(v.usage))}</code><span class="ln">${esc(lineText(lines))}</span>${tag(st, v.status)}</div>
+    <p>${esc(v.explanation?.conclusion || v.reason)}</p>
+    ${v.replacement ? `<p class="small" style="margin-top:4px">Ganti dengan <code>${esc(v.replacement)}</code></p>` : ""}
+    ${sig}<div class="actions">${whyButton(v, false)}</div></li>`;
+}
+function row({v, lines}) {  // baris ringkas untuk valid / di luar cakupan
+  const fired = v.explanation?.order.find(o => o.state === "fired");
+  return `<li><div class="row"><code>${esc(symbol(v.usage))}</code><span class="small muted">${esc(lineText(lines))}</span>
+    <span class="small muted">${esc(v.rule)}${fired ? " · " + esc(fired.label) : ""}</span></div>${whyButton(v, true)}</li>`;
+}
+function verdictSections(vs, {openGood = false} = {}) {
+  if (!vs.length) return `<p class="muted">Tidak ada pemakaian API ChatTriggers yang terdeteksi.</p>`;
+  const g = groupVerdicts(vs), d = {bad: dedupe(g.bad), warn: dedupe(g.warn), good: dedupe(g.good), out: dedupe(g.out)};
+  let h = "";
+  if (g.bad.length) h += `<h3>Tidak valid (${g.bad.length})</h3><ul class="items">${d.bad.map(item).join("")}</ul>`;
+  if (g.warn.length) h += `<h3>Belum pasti (${g.warn.length})</h3><ul class="items">${d.warn.map(item).join("")}</ul>`;
+  if (!g.bad.length && !g.warn.length) h += `<p>Semua pemakaian API ChatTriggers terbukti valid.</p>`;
+  if (g.good.length) h += `<details class="group" ${openGood ? "open" : ""}><summary>Valid (${g.good.length}) <span class="muted">· terbukti oleh fakta KB</span></summary><ul class="rows">${d.good.map(row).join("")}</ul></details>`;
+  if (g.out.length) h += `<details class="group"><summary>Tidak dicek (${g.out.length}) <span class="muted">· tipe objek tidak diketahui atau di luar API ChatTriggers</span></summary><ul class="rows">${d.out.map(row).join("")}</ul></details>`;
+  return h;
+}
+function reasonHTML(v, withSentence = true) {
+  const e = v.explanation, fired = e.order.find(o => o.state === "fired");
+  const facts = e.facts.length
+    ? `<ol class="facts">${e.facts.map(f => {
+        const src = f.file && !f.file.startsWith("<") && !f.file.startsWith("docs/");
+        return `<li>${esc(f.text)}<code class="f">${esc(f.fact)}</code>${src
+          ? `<button class="link src" data-file="${esc(f.file)}" data-line="${esc(f.line)}">lihat source: ${esc(f.file.split("/").pop())}:${esc(f.line)}</button><div class="snip-slot"></div>`
+          : f.file ? `<span class="small muted">sumber: ${esc(f.file)}${f.line ? ":" + esc(f.line) : ""}</span>` : ""}</li>`;
+      }).join("")}</ol>`
+    : `<p class="small muted">Tidak ada fakta yang dipakai: kesimpulan diambil dari bentuk kode atau dari tidak adanya bukti.</p>`;
+  return `<div class="reason">
+    <div><div class="step-t">1. Pertanyaan ke knowledge base</div><code class="q">?- ${esc(e.query)}.</code></div>
+    <div><div class="step-t">2. Aturan dicek berurutan; yang pertama terbukti dipakai</div>
+      <div class="chain">${e.order.map(o => `<span class="${o.state}" title="${esc(o.label)}">${esc(o.rule)}</span>`).join("")}</div>
+      <div class="legend">Dicoret: dicek tapi tidak terbukti · biru: terpicu · pudar: tidak dicek lagi.${fired ? ` Terpicu <b>${esc(fired.rule)}</b>: ${esc(fired.label)}.` : ""}</div></div>
+    <div><div class="step-t">3. Fakta yang membuktikan</div>${facts}</div>
+    ${e.clause ? `<div><div class="step-t">4. Aturan Prolog yang dipakai <span class="muted" style="font-weight:400">(kb/rules.pl baris ${esc(e.clause.line)})</span></div><pre class="clause">${esc(e.clause.text)}</pre></div>` : ""}
+    <div><div class="step-t">Kesimpulan: ${esc(v.status)}</div>${withSentence ? `<p>${esc(e.conclusion)}</p>` : `<p class="small muted">Lihat kalimat di atas.</p>`}
+      ${e.hallucination ? `<p class="small muted" style="margin-top:4px">Jenis halusinasi: ${esc(e.hallucination)}</p>` : ""}</div>
   </div>`;
 }
-function toggleExplain(b) {
-  const tr = b.closest("tr");
-  let next = tr.nextElementSibling;
-  while (next?.classList.contains("snip-row")) next = next.nextElementSibling;
-  if (next?.classList.contains("explain-row") && next.dataset.v === b.dataset.v) { next.remove(); b.setAttribute("aria-expanded", "false"); b.textContent = "Kenapa? ▸"; return; }
-  const row = document.createElement("tr");
-  row.className = "explain-row"; row.dataset.v = b.dataset.v;
-  row.innerHTML = `<td colspan="5">${explainHTML(VREG[+b.dataset.v])}</td>`;
-  tr.after(row);
-  b.setAttribute("aria-expanded", "true"); b.textContent = "Tutup ▾";
-}
-document.addEventListener("click", e => { const b = e.target.closest("button.why"); if (b) toggleExplain(b); });
+document.addEventListener("click", async ev => {
+  const why = ev.target.closest("button.why");
+  if (why) {
+    const slot = why.nextElementSibling, open = why.getAttribute("aria-expanded") === "true";
+    slot.innerHTML = open ? "" : reasonHTML(VREG[+why.dataset.v], why.dataset.c === "1");
+    why.setAttribute("aria-expanded", !open);
+    why.textContent = open ? "Lihat penalaran" : "Sembunyikan penalaran";
+    return;
+  }
+  const src = ev.target.closest("button.src");
+  if (src) {
+    const slot = src.nextElementSibling;
+    if (slot.innerHTML) { slot.innerHTML = ""; return; }
+    try {
+      const s = await api(`/api/source?file=${encodeURIComponent(src.dataset.file)}&line=${encodeURIComponent(src.dataset.line)}`);
+      slot.innerHTML = `<div class="snippet"><div class="path">vendor/ctjs/${esc(s.file)}</div>` + s.lines.map(([n, t]) =>
+        `<div class="${n === s.line ? "hit" : ""}"><span class="n">${n}</span>${esc(t)}</div>`).join("") + `</div>`;
+    } catch (err) { slot.innerHTML = `<p class="small err">Source tidak tersedia (${esc(err.message)})</p>`; }
+  }
+});
 function codeBlock(code, verdicts) {
   const bad = new Set((verdicts || []).filter(v => v.status === "UNSUPPORTED").map(v => v.usage.line));
   return `<div class="code">` + String(code || "").replace(/\n$/, "").split("\n").map((t, i) =>
-    `<div class="${bad.has(i + 1) ? "bad" : ""}"><span class="ln">${i + 1}</span>${esc(t)}</div>`).join("") + `</div>`;
+    `<div class="${bad.has(i + 1) ? "bad" : ""}"><span class="n">${i + 1}</span>${esc(t)}</div>`).join("") + `</div>`;
 }
-function tally(verdicts, animate) {
-  const c = {VERIFIED: 0, UNRESOLVED: 0, UNSUPPORTED: 0};
-  verdicts.forEach(v => c[v.status] = (c[v.status] || 0) + 1);
-  return Object.entries(c).map(([k, n], i) => `<span class="${animate ? "rise" : ""}" style="--d:${i * 70}ms">${badge(`${n} ${k}`, VERDICT_TONE[k])}</span>`).join("");
-}
+const countLine = vs => { const g = groupVerdicts(vs); return `${g.bad.length} tidak valid · ${g.warn.length} belum pasti · ${g.good.length} valid · ${g.out.length} tidak dicek`; };
 
-/* ---------- CHECK ---------- */
+/* ---------- CEK KODE ---------- */
 const codeEl = $("#code"), gutterEl = $("#gutter");
 let marks = {};
 function drawGutter() {
@@ -492,33 +392,29 @@ codeEl.addEventListener("input", () => { marks = {}; drawGutter(); });
 codeEl.addEventListener("scroll", () => gutterEl.scrollTop = codeEl.scrollTop);
 drawGutter();
 async function runCheck() {
-  const btn = $("#run-check"), out = $("#check-out"), ed = $("#editor");
-  btn.disabled = true; btn.textContent = "Memeriksa…"; ed.classList.add("busy");
-  const t0 = performance.now();
+  const btn = $("#run-check"), out = $("#check-out");
+  btn.disabled = true; btn.textContent = "Memeriksa…";
   try {
     const r = await api("/api/check", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: codeEl.value})});
-    const wait = 650 - (performance.now() - t0);
-    if (wait > 0 && !REDUCED) await new Promise(res => setTimeout(res, wait));
     marks = {};
-    r.verdicts.forEach(v => { if (v.status === "UNSUPPORTED") marks[v.usage.line] = "bad"; else if (v.status === "UNRESOLVED" && !marks[v.usage.line] && ["owner_incomplete", "no_rule_applies"].includes(v.reason)) marks[v.usage.line] = "warn"; });
+    r.verdicts.forEach(v => {
+      if (v.status === "UNSUPPORTED") marks[v.usage.line] = "bad";
+      else if (v.status === "UNRESOLVED" && CTJS_UNRESOLVED.has(v.reason) && !marks[v.usage.line]) marks[v.usage.line] = "warn";
+    });
     if (!r.syntax_ok) { const m = /line (\d+)/.exec(r.syntax_error); if (m) marks[+m[1]] = "bad"; }
     drawGutter();
-    const tone = FINAL_TONE[r.status];
-    const title = {SUCCESS: "Lolos", UNRESOLVED_API: "Belum bisa diputuskan", FAILED: r.syntax_ok ? "Ditolak" : "Sintaks salah"}[r.status];
+    const [label, tone] = r.status === "FAILED" && !r.syntax_ok ? ["Sintaks salah", "bad"] : FINAL[r.status] || [r.status, ""];
     out.innerHTML = `
-      <div class="verdict-head ${tone} rise"><div class="seal stamp" style="--d:120ms">${ICON[tone]}</div>
-        <div><div class="small muted">${esc(r.status)}</div><div class="big">${esc(title)}</div></div>
-        <div class="tally">${tally(r.verdicts, true)}</div></div>
-      ${r.status_reason ? `<p class="status-why">${esc(r.status_reason)}</p>` : ""}
-      ${r.syntax_ok ? "" : `<p class="err"><strong>Sintaks:</strong> ${esc(r.syntax_error)}</p>`}
-      ${r.custom_triggers.length ? `<p class="small muted">Custom trigger di kode: ${r.custom_triggers.map(t => `<code>${esc(t)}</code>`).join(", ")}</p>` : ""}
-      ${r.issues.length ? `<h3>Pesan perbaikan → LLM</h3><pre class="issues rise" style="--d:200ms">${esc(r.issues.join("\n"))}</pre>` : ""}
-      ${verdictTable(r.verdicts, {animate: !REDUCED})}`;
-    const first = out.querySelector("tr.v-bad button.why") || out.querySelector("button.why");
-    if (first) toggleExplain(first);
+      <div class="summary ${tone}"><div class="title"><span class="dot ${tone}"></span>${esc(label)}</div>
+        ${r.status_reason ? `<p>${esc(r.status_reason)}</p>` : ""}
+        <div class="counts">${countLine(r.verdicts)}</div></div>
+      ${r.syntax_ok ? "" : `<p class="err"><b>Sintaks:</b> ${esc(r.syntax_error)}</p>`}
+      ${verdictSections(r.verdicts)}
+      ${r.issues.length ? `<details class="group"><summary>Pesan perbaikan yang akan dikirim ke LLM</summary><pre class="box">${esc(r.issues.join("\n"))}</pre></details>` : ""}
+      ${r.custom_triggers.length ? `<p class="small muted" style="margin-top:12px">Custom trigger di kode: ${r.custom_triggers.map(t => `<code>${esc(t)}</code>`).join(", ")}</p>` : ""}`;
   } catch (err) {
     out.innerHTML = `<p class="err">Gagal memeriksa: ${esc(err.message)}</p>`;
-  } finally { btn.disabled = false; btn.textContent = "Periksa"; ed.classList.remove("busy"); }
+  } finally { btn.disabled = false; btn.textContent = "Periksa"; }
 }
 $("#run-check").addEventListener("click", runCheck);
 codeEl.addEventListener("keydown", e => {
@@ -538,188 +434,143 @@ $("#examples").addEventListener("change", e => {
   e.target.value = "";
 });
 
-/* ---------- RESULTS ---------- */
+/* ---------- HASIL EKSPERIMEN ---------- */
+let INDEX = null;
 const CUR = {case: null, config: "llm_kbs", run: "1"};
 const RUNS = ["1", "2", "3"];
 const statusOf = (id, c, r) => INDEX.status[id]?.[c]?.[r];
-async function loadResults(opts = {}) {
-  try { INDEX = await INDEX_P; } catch (err) { $("#case-list").innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+async function loadResults() {
+  try { INDEX = await INDEX_P; } catch (err) { $("#case-list").innerHTML = `<p class="err" style="padding:14px">${esc(err.message)}</p>`; return; }
   const cats = [...new Set(INDEX.cases.map(c => c.category))];
   $("#case-cat").insertAdjacentHTML("beforeend", cats.map(c => `<option>${esc(c)}</option>`).join(""));
   ["#case-search", "#case-cat", "#only-repaired"].forEach(s => $(s).addEventListener("input", renderCaseList));
   renderCaseList();
-  const first = opts.caseId || INDEX.cases.find(c => INDEX.status[c.id])?.id;
-  if (first) selectCase(first, opts);
-}
-function mini(id) {
-  return `<div class="mini" aria-hidden="true">` + INDEX.configs.map(c => RUNS.map(r => {
-    const s = statusOf(id, c, r), t = s ? FINAL_TONE[s] : "none";
-    return `<span class="${t}">${s ? ICON[t] : ""}</span>`;
-  }).join("")).join("") + `</div>`;
+  const first = INDEX.cases.find(c => INDEX.status[c.id])?.id;
+  if (first) selectCase(first);
 }
 function renderCaseList() {
   const q = $("#case-search").value.toLowerCase(), cat = $("#case-cat").value, rep = $("#only-repaired").checked;
   const list = INDEX.cases.filter(c => (!cat || c.category === cat) && (!q || c.id.toLowerCase().includes(q) || c.request.toLowerCase().includes(q))
     && (!rep || (INDEX.repaired[c.id] || []).length));
-  $("#case-list").innerHTML = list.map(c => `
-    <button class="case-row" data-id="${esc(c.id)}" aria-current="${c.id === CUR.case}">
-      <div><div class="id">${esc(c.id)}</div><div class="req">${esc(c.request)}</div></div>${mini(c.id)}</button>`).join("")
-    || `<p class="muted" style="padding:16px 18px">Tidak ada kasus yang cocok.</p>`;
-  document.querySelectorAll(".case-row").forEach(b => b.addEventListener("click", () => selectCase(b.dataset.id)));
+  $("#case-list").innerHTML = list.map(c => {
+    const ok = RUNS.filter(r => statusOf(c.id, "llm_kbs", r) === "SUCCESS").length;
+    return `<button class="case-row" data-id="${esc(c.id)}" aria-current="${c.id === CUR.case}">
+      <div class="id">${esc(c.id)}</div><div class="req">${esc(c.request)}</div>
+      <div class="kbs">LLM + KBS: ${ok}/3 run lolos</div></button>`;
+  }).join("") || `<p class="muted" style="padding:14px">Tidak ada kasus yang cocok.</p>`;
+  $$(".case-row").forEach(b => b.addEventListener("click", () => selectCase(b.dataset.id)));
 }
-function selectCase(id, opts = {}) {
+function selectCase(id) {
   CUR.case = id;
-  if (opts.config) { CUR.config = opts.config; CUR.run = opts.run || "1"; }
-  document.querySelectorAll(".case-row").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
-  $(`.case-row[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: "nearest"});
+  $$(".case-row").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
   const c = INDEX.cases.find(x => x.id === id);
   if (!c) return;
-  const chips = (arr, cls = "") => (arr || []).map(a => `<span class="chip ${cls}">${esc(a)}</span>`).join("");
+  const list = a => (a || []).map(x => `<code>${esc(x)}</code>`).join(", ");
   $("#case-detail").innerHTML = `
-    <div class="card rise">
+    <div class="card">
       <div class="small muted">${esc(c.id)} · ${esc(c.category)} · level ${esc(c.level)}</div>
-      <div class="req-big">${esc(c.request)}</div>
-      <div class="chips"><span class="small muted">Wajib</span>${chips(c.required_apis)}
-        ${c.forbidden_apis?.length ? `<span class="small muted" style="margin-left:8px">Terlarang</span>${chips(c.forbidden_apis, "forbid")}` : ""}</div>
-      ${c.trap ? `<p class="small muted" style="margin:10px 0 0">Jebakan: ${esc(c.trap)}</p>` : ""}
-      <details class="ctx"><summary>Konteks KB yang dikirim ke LLM (${esc(CONFIG_LABEL.llm_context)}, ${esc(CONFIG_LABEL.llm_kbs)})</summary><pre>memuat…</pre></details>
-      <div class="matrix">
-        <div></div>${RUNS.map(r => `<div class="hd">Run ${r}</div>`).join("")}
-        ${INDEX.configs.map((cfg, ci) => `<div class="hd">${esc(CONFIG_LABEL[cfg])}</div>` + RUNS.map((r, ri) => {
-          const s = statusOf(id, cfg, r);
-          return `<button class="cell rise" style="--d:${(ci * 3 + ri) * 35}ms" data-config="${cfg}" data-run="${r}" ${s ? "" : "disabled"}
-            aria-pressed="${cfg === CUR.config && r === CUR.run}">${s ? badge(s, FINAL_TONE[s]) : '<span class="muted small">—</span>'}</button>`;
-        }).join("")).join("")}
-      </div>
+      <p class="req-big">${esc(c.request)}</p>
+      <p class="facts-line">API wajib: ${list(c.required_apis) || "—"}</p>
+      ${c.forbidden_apis?.length ? `<p class="facts-line">API terlarang: ${list(c.forbidden_apis)}</p>` : ""}
+      ${c.trap ? `<p class="facts-line">Jebakan: ${esc(c.trap)}</p>` : ""}
+      <table class="runs"><tbody>
+        ${INDEX.configs.map(cfg => `<tr><td>${esc(CONFIG_LABEL[cfg])}</td>${RUNS.map(r => {
+          const s = statusOf(id, cfg, r), f = FINAL[s];
+          return `<td><button class="cell" data-config="${cfg}" data-run="${r}" ${s ? "" : "disabled"} aria-pressed="false">
+            <span class="small muted">Run ${r}</span><br>${f ? tag(f, s) : "—"}</button></td>`;
+        }).join("")}</tr>`).join("")}
+      </tbody></table>
+      <details class="plain ctx"><summary>Konteks KB yang dikirim ke LLM (LLM + konteks KB dan LLM + KBS)</summary><pre class="box">Memuat…</pre></details>
     </div>
-    <div id="run-detail" style="margin-top:16px"></div>`;
-  document.querySelectorAll(".cell").forEach(b => b.addEventListener("click", () => selectRun(b.dataset.config, b.dataset.run)));
+    <div class="card" id="run-detail" style="margin-top:20px"></div>`;
+  $$(".cell").forEach(b => b.addEventListener("click", () => selectRun(b.dataset.config, b.dataset.run)));
   const ctx = $("#case-detail details.ctx");
   ctx.addEventListener("toggle", async () => {
     if (!ctx.open || ctx.dataset.loaded) return;
     ctx.dataset.loaded = "1";
     try { ctx.querySelector("pre").textContent = (await api(`/api/context?case=${encodeURIComponent(id)}`)).text; }
-    catch (err) { ctx.querySelector("pre").textContent = `konteks tidak tersedia (${err.message})`; }
+    catch (err) { ctx.querySelector("pre").textContent = `Konteks tidak tersedia (${err.message})`; }
   });
   selectRun(CUR.config, CUR.run);
 }
 async function selectRun(cfg, run) {
   CUR.config = cfg; CUR.run = run;
-  document.querySelectorAll(".cell").forEach(b => b.setAttribute("aria-pressed", b.dataset.config === cfg && b.dataset.run === run));
+  $$(".cell").forEach(b => b.setAttribute("aria-pressed", b.dataset.config === cfg && b.dataset.run === run));
   const box = $("#run-detail");
-  if (!statusOf(CUR.case, cfg, run)) { box.innerHTML = `<div class="card empty">Tidak ada hasil untuk ${esc(cfg)} run ${esc(run)}.</div>`; return; }
+  if (!statusOf(CUR.case, cfg, run)) { box.innerHTML = `<p class="muted">Tidak ada hasil untuk ${esc(CONFIG_LABEL[cfg])} run ${esc(run)}.</p>`; return; }
   let r;
   try { r = await api(`/api/result?case=${encodeURIComponent(CUR.case)}&config=${encodeURIComponent(cfg)}&run=${encodeURIComponent(run)}`); }
-  catch (err) { box.innerHTML = `<div class="card err">${esc(err.message)}</div>`; return; }
-  const n = r.attempts.length;
+  catch (err) { box.innerHTML = `<p class="err">${esc(err.message)}</p>`; return; }
+  const n = r.attempts.length, f = FINAL[r.final_status] || [r.final_status, ""];
   box.innerHTML = `
-    <div class="card runbar rise" style="margin-bottom:16px">
-      <strong>${esc(CONFIG_LABEL[cfg])} · run ${esc(run)}</strong>${badge(r.final_status, FINAL_TONE[r.final_status], "stamp")}
-      <span class="muted small">${n} percobaan${n > 1 ? `, ${n - 1} perbaikan` : ""} · ${esc(r.model)} · temperature ${esc(r.temperature)}</span>
-      <label class="small muted" style="margin-left:auto"><input type="checkbox" id="show-verified"> VERIFIED</label>
-    </div>
-    <div class="steps" id="attempts"></div>`;
-  const draw = () => {
-    const all = $("#show-verified").checked;
-    let k = 0;
-    $("#attempts").innerHTML = r.attempts.map((a, i) => {
-      const bad = a.verdicts.filter(v => v.status === "UNSUPPORTED").length;
-      const tone = !a.syntax_ok || bad ? "bad" : "good";
-      const repair = a.repair_prompt ? `<div class="step repair rise" style="--d:${k++ * 140}ms"><div class="dot">↺</div>
-        <div class="repair-card"><strong>Perbaikan → LLM</strong><pre>${esc(a.repair_prompt)}</pre></div></div>` : "";
-      return `${repair}<div class="step ${tone} rise" style="--d:${k++ * 140}ms"><div class="dot">${i + 1}</div><div class="card">
-        <div class="att-head"><strong>Percobaan ${i + 1}</strong>${a.syntax_ok ? badge("sintaks OK", "good") : badge("sintaks salah", "bad")}${tally(a.verdicts)}
-          <span class="muted small" style="margin-left:auto">${i === n - 1 ? "akhir" : "ditolak"}</span></div>
-        ${a.syntax_ok ? "" : `<p class="err small">${esc(a.syntax_error)}</p>`}
+    <h2>${esc(CONFIG_LABEL[cfg])} · run ${esc(run)}</h2>
+    <p>${tag(f, r.final_status)} <span class="muted small">· ${n === 1 ? "1 percobaan, tanpa perbaikan" : `${n} percobaan (${n - 1} perbaikan); percobaan sebelumnya bisa dibuka`} · ${esc(r.model)}</span></p>
+    ${r.attempts.map((a, i) => {
+      const g = groupVerdicts(a.verdicts), rejected = !a.syntax_ok || g.bad.length;
+      const repair = a.repair_prompt ? `<div class="repair"><b>Pesan perbaikan ke LLM</b> <span class="small muted">(dibuat rule engine dari putusan di atas)</span><pre>${esc(a.repair_prompt)}</pre></div>` : "";
+      return `${repair}<details class="attempt" ${i === n - 1 ? "open" : ""}>
+        <summary class="attempt-head"><h3>Percobaan ${i + 1}${i === n - 1 ? " (akhir)" : ""}</h3>${rejected ? tag(["Ditolak", "bad"]) : tag(["Diterima", "good"])}
+          <span class="small muted">${a.syntax_ok ? countLine(a.verdicts) : "sintaks salah"}</span></summary>
+        ${a.syntax_ok ? "" : `<p class="err small" style="margin-bottom:8px">${esc(a.syntax_error)}</p>`}
         ${codeBlock(a.code, a.verdicts)}
-        ${verdictTable(a.verdicts, {showAll: all})}
-        <details><summary>Balasan mentah LLM</summary><pre>${esc(a.response)}</pre></details></div></div>`;
-    }).join("");
-  };
-  $("#show-verified").addEventListener("change", draw);
-  draw();
+        ${verdictSections(a.verdicts)}
+        <details class="plain"><summary>Balasan mentah LLM</summary><pre class="box">${esc(a.response)}</pre></details>
+      </details>`;
+    }).join("")}`;
 }
 
-/* ---------- METRICS ---------- */
+/* ---------- METRIK ---------- */
 async function loadMetrics() {
   const out = $("#metrics-out");
   let d, ix;
   try { [d, ix] = await Promise.all([METRICS_P, INDEX_P.catch(() => null)]); } catch (err) { out.innerHTML = `<div class="card err">${esc(err.message)}</div>`; return; }
-  if (!d.metrics) { out.innerHTML = `<div class="card empty">Belum ada metrics.json. Jalankan <code>python eval/evaluate.py --results …</code>.</div>`; return; }
-  const m = d.metrics, C = m.configs, order = ["llm_only", "llm_context", "llm_kbs@first", "llm_kbs"].filter(k => C[k]);
-  const B = d.baseline?.metrics?.configs || {};
-  const vsOld = k => {
-    const o = B[k]?.hallucination_rate;
-    if (o == null) return "";
-    const dd = (C[k].hallucination_rate - o) * 100, sign = dd > 0 ? "+" : dd < 0 ? "−" : "±";
-    return `<div class="sub delta">run lama: ${pct(o)} (${sign}${Math.abs(dd).toFixed(1)} poin)</div>`;
-  };
-  const fp = d.manifest?.fingerprint || {}, maxRate = Math.max(...order.map(k => C[k].hallucination_rate));
-  const tiles = order.map((k, i) => `<div class="card tile rise ${k === "llm_kbs" ? "hot" : ""}" style="--d:${i * 80}ms">
-      <div class="label">${esc(k)}</div>
-      <div class="bigv" data-v="${C[k].hallucination_rate}">0%</div>
-      <div class="sub">halusinasi · CI ${pct(C[k].hallucination_rate_ci95?.[0])}–${pct(C[k].hallucination_rate_ci95?.[1])}</div>
-      <div class="sub">akurasi run 1: <strong>${pct(C[k].task_accuracy_run1)}</strong>${B[k] ? ` <span class="muted">(lama ${pct(B[k].task_accuracy_run1)})</span>` : ""}</div>
-      ${vsOld(k)}
-      <div class="spark"><i data-w="${C[k].hallucination_rate / maxRate * 100}"></i></div></div>`).join("");
+  if (!d.metrics) { out.innerHTML = `<div class="card muted">Belum ada metrics.json. Jalankan <code>python eval/evaluate.py --results …</code>.</div>`; return; }
+  const m = d.metrics, C = m.configs, B = d.baseline?.metrics?.configs || {};
+  const order = ["llm_only", "llm_context", "llm_kbs@first", "llm_kbs"].filter(k => C[k]);
+  const max = Math.max(...order.map(k => C[k].hallucination_rate_ci95?.[1] ?? C[k].hallucination_rate), 0.01);
+  const bars = order.map(k => {
+    const c = C[k], old = B[k]?.hallucination_rate;
+    return `<div class="hbar"><div>${esc(CONFIG_LABEL[k])}</div>
+      <div class="track" role="img" aria-label="${esc(CONFIG_LABEL[k])}: ${pct(c.hallucination_rate)}"><div class="fill" style="width:${c.hallucination_rate / max * 100}%"></div></div>
+      <div class="val"><b>${pct(c.hallucination_rate)}</b> <span class="muted">CI 95%: ${pct(c.hallucination_rate_ci95?.[0])}–${pct(c.hallucination_rate_ci95?.[1])}</span>${old != null ? `<span class="muted">run lama: ${pct(old)}</span>` : ""}</div></div>`;
+  }).join("");
   const fs = d.tables.final_status || [];
-  const stOrder = ["llm_only", "llm_context", "llm_kbs"];
-  const stKeys = [["SUCCESS", "good"], ["UNRESOLVED_API", "warn"], ["VALIDATION_FAILED", "bad"], ["MAX_REPAIRS_EXCEEDED", "rep"]];
-  const stRows = stOrder.map(k => fs.find(r => r.config === k)).filter(Boolean).map((r, i) => {
-    const tot = stKeys.reduce((s, [key]) => s + +r[key], 0) || 1;
-    return `<div class="st-row rise" style="--d:${i * 80}ms"><div class="name"><strong>${esc(CONFIG_LABEL[r.config])}</strong></div>
-      <div class="stackbar">${stKeys.filter(([key]) => +r[key]).map(([key, cls]) =>
-        `<span class="${cls}" data-w="${+r[key] / tot * 100}" data-tip="${esc(key)}: ${esc(r[key])} run (${pct(+r[key] / tot, 0)})">${+r[key] / tot > .07 ? pct(+r[key] / tot, 0) : ""}</span>`).join("")}</div></div>`;
+  const stKeys = ["SUCCESS", "UNRESOLVED_API", "VALIDATION_FAILED", "MAX_REPAIRS_EXCEEDED"];
+  const statusRows = ["llm_only", "llm_context", "llm_kbs"].map(k => {
+    const r = fs.find(x => x.config === k);
+    return r ? `<tr><td>${esc(CONFIG_LABEL[k])}</td><td class="num">${pct(C[k]?.task_accuracy_run1)}</td>${stKeys.map(s => `<td class="num">${esc(r[s])}</td>`).join("")}</tr>` : "";
   }).join("");
   const rv = d.tables.rule_violations || [];
   const rules = rv.length ? Object.keys(rv[0]).filter(c => c !== "config") : [];
-  const rvMax = Math.max(0.001, ...rv.flatMap(r => rules.map(c => +r[c])));
   const RULE_NAME = {R2: "API dihapus", R3: "jumlah argumen", R4: "trigger", R5: "modifier", R6: "member", R7: "global"};
-  const heat = rv.length ? `<div class="scroll"><table class="heat"><thead><tr><th></th>${rules.map(c => `<th style="text-align:center">${esc(c)}<div class="small muted" style="font-weight:400">${esc(RULE_NAME[c] || "")}</div></th>`).join("")}</tr></thead><tbody>${
-    order.map(k => rv.find(r => r.config === k)).filter(Boolean).map(r => `<tr><td class="api">${esc(r.config)}</td>${rules.map(c => {
-      const v = +r[c], a = v / rvMax;
-      return `<td class="h" style="background:color-mix(in srgb, var(--accent) ${Math.round(a * 85)}%, var(--surface-2));color:${a > .55 ? "#fff" : "var(--ink)"}">${v ? v.toFixed(2) : "·"}</td>`;
-    }).join("")}</tr>`).join("")}</tbody></table></div>` : "";
-  const kbs = C.llm_kbs?.repairs, g = m.verifier_gold_t43;
-  out.innerHTML = `<div class="stack-gap">
-    <div class="tiles">${tiles}</div>
-    <div class="two">
-      <div class="stack-gap"><div class="card rise" style="--d:200ms"><h2>Status akhir</h2>
-        <div class="st-rows">${stRows}</div>
-        <div class="keys">${stKeys.map(([k, c]) => `<span><i class="${c}" style="background:${c === "good" ? "var(--good)" : c === "warn" ? "var(--warn)" : c === "bad" ? "var(--bad)" : "color-mix(in srgb, var(--bad) 55%, #000)"}"></i>${esc(k)}</span>`).join("")}</div></div>
-      ${heat ? `<div class="card rise" style="--d:260ms"><h2>Pelanggaran aturan per run</h2>${heat}</div>` : ""}</div>
-      <div class="card rise" style="--d:280ms"><h2>Uji</h2>
-        <table class="kv"><tbody>
-          <tr><td>Model</td><td class="api">${esc(fp.model || "?")}</td></tr>
-          <tr><td>Commit CTJS</td><td class="api">${esc(fp.ctjs_commit || "?")}</td></tr>
-          <tr><td>Folder hasil</td><td class="api">${esc(ix?.results_dir || "")}</td></tr>
-          ${d.baseline ? `<tr><td>Pembanding (run lama)</td><td class="api">${esc(d.baseline.dir)}</td></tr>` : ""}
-          ${d.manifest?.runs?.length ? `<tr><td>Commit repo saat run</td><td class="api">${esc([...new Set(d.manifest.runs.map(r => r.git_commit))].join(", "))}</td></tr>` : ""}
-          ${kbs ? `<tr><td>Perbaikan LLM + KBS</td><td>${esc(kbs.needed)} run butuh perbaikan, ${pct(kbs.fixed_share)} berhasil (rata-rata ${kbs.mean.toFixed(2)} putaran, maks ${esc(kbs.max)})</td></tr>` : ""}
-          ${Object.entries(m.mcnemar_run1 || {}).map(([k, v]) => `<tr><td>McNemar ${esc(k.replace("llm_kbs_vs_", "KBS lawan "))}</td>
-            <td>hanya KBS benar ${esc(v.kbs_only_correct)}, hanya pembanding benar ${esc(v.base_only_correct)} (n = ${esc(v.n)}), <strong>p ${v.p_value < 0.001 ? "&lt; 0.001" : "= " + v.p_value.toFixed(3)}</strong></td></tr>`).join("")}
-          ${g ? `<tr><td>Verifier lawan label jebakan</td><td>presisi ${g.precision.toFixed(2)}, recall ${g.recall.toFixed(2)} (TP ${esc(g.tp)}, FP ${esc(g.fp)}, FN ${esc(g.fn)})</td></tr>` : ""}
-          ${m.reference_false_positives ? `<tr><td>False positive pada solusi referensi</td><td>${esc(m.reference_false_positives.total_unsupported)} dari ${esc(m.reference_false_positives.files)} file</td></tr>` : ""}
-        </tbody></table></div>
-    </div>
+  const kbs = C.llm_kbs?.repairs, g = m.verifier_gold_t43, fp = d.manifest?.fingerprint || {};
+  const mc = m.mcnemar_run1 || {};
+  const p = v => v.p_value < 0.001 ? "p < 0,001" : "p = " + v.p_value.toLocaleString("id-ID", {maximumFractionDigits: 3});
+  out.innerHTML = `<div class="stack">
+    <div class="card"><h2>Tingkat halusinasi</h2>
+      <p class="small muted" style="margin:-6px 0 14px">Bagian pemakaian API di kode akhir yang tidak valid menurut KB. Makin pendek makin baik.</p>
+      <div class="hbars">${bars}</div></div>
+    <div class="card"><h2>Status akhir per konfigurasi</h2>
+      <div style="overflow-x:auto"><table><thead><tr><th>Konfigurasi</th><th class="num">Akurasi run 1</th><th class="num">Lolos</th><th class="num">Belum pasti</th><th class="num">Gagal validasi</th><th class="num">Batas perbaikan habis</th></tr></thead>
+      <tbody>${statusRows}</tbody></table></div>
+      <p class="small muted" style="margin-top:8px">Angka status = jumlah run (32 kasus × 3 run per konfigurasi).</p></div>
+    <div class="card"><h2>Catatan uji</h2><ul class="notes">
+      ${kbs ? `<li><b>Loop perbaikan:</b> ${esc(kbs.needed)} run LLM + KBS butuh perbaikan, ${pct(kbs.fixed_share)} berhasil diperbaiki (maks ${esc(kbs.max)} putaran).</li>` : ""}
+      ${Object.entries(mc).map(([k, v]) => `<li><b>McNemar, LLM + KBS lawan ${esc(CONFIG_LABEL[k.replace("llm_kbs_vs_", "")] || k)}:</b> hanya KBS benar ${esc(v.kbs_only_correct)}, hanya pembanding benar ${esc(v.base_only_correct)}, ${p(v)}.</li>`).join("")}
+      ${g ? `<li><b>Verifier lawan label jebakan:</b> presisi ${g.precision.toLocaleString("id-ID", {maximumFractionDigits: 2})}, recall ${g.recall.toLocaleString("id-ID", {maximumFractionDigits: 3})} (${esc(g.tp)} benar, ${esc(g.fp)} salah tuduh, ${esc(g.fn)} terlewat).</li>` : ""}
+      ${m.reference_false_positives ? `<li><b>Solusi referensi:</b> ${esc(m.reference_false_positives.total_unsupported)} salah tuduh dari ${esc(m.reference_false_positives.files)} file.</li>` : ""}
+      <li><b>Setup:</b> model <code>${esc(fp.model || "?")}</code>, CTJS <code>${esc(fp.ctjs_commit || "?")}</code>, hasil di <code>${esc(short(ix?.results_dir))}</code>${d.baseline ? `, pembanding run lama <code>${esc(short(d.baseline.dir))}</code>` : ""}.</li>
+    </ul></div>
+    ${rv.length ? `<details class="card"><summary><b>Pelanggaran aturan per run</b> <span class="muted small">(rata-rata jumlah per run)</span></summary>
+      <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Konfigurasi</th>${rules.map(c => `<th class="num">${esc(c)}<div class="small" style="font-weight:400">${esc(RULE_NAME[c] || "")}</div></th>`).join("")}</tr></thead>
+      <tbody>${order.map(k => rv.find(r => r.config === k)).filter(Boolean).map(r => `<tr><td>${esc(CONFIG_LABEL[r.config] || r.config)}</td>${rules.map(c => `<td class="num">${(+r[c]).toLocaleString("id-ID", {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>` : ""}
   </div>`;
-  later(() => {
-    document.querySelectorAll(".tile .bigv").forEach(v => countUp(v, +v.dataset.v, x => pct(x)));
-    document.querySelectorAll(".spark i, .stackbar span").forEach(s => s.style.width = s.dataset.w + "%");
-  });
-  const tip = $("#tip");
-  out.querySelectorAll("[data-tip]").forEach(s => {
-    s.addEventListener("mousemove", e => { tip.hidden = false; tip.textContent = s.dataset.tip; tip.style.left = e.clientX + 12 + "px"; tip.style.top = e.clientY + 14 + "px"; });
-    s.addEventListener("mouseleave", () => tip.hidden = true);
-  });
 }
 
 /* ---------- start ---------- */
-INDEX_P.then(ix => {
-  $("#meta").innerHTML = `model <strong>${esc(ix.model || "—")}</strong><br>${esc(ix.results_dir.split(/[\\/]/).slice(-2).join("/"))}`;
-}).catch(() => {});
-const startView = location.hash.slice(1);
-show(VIEWS.includes(startView) ? startView : "check");
+INDEX_P.then(ix => { $("#meta").textContent = `${ix.model || "—"} · ${short(ix.results_dir)}`; }).catch(() => {});
+const start = location.hash.slice(1);
+show(["check", "results", "metrics"].includes(start) ? start : "check");
 }
 </script>
 </body>
