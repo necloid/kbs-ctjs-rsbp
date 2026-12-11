@@ -8,11 +8,11 @@
 % Format lengkap: docs/CONTRACTS.md. Spesifikasi aturan: rencana proyek bagian 6.
 
 :- dynamic class/1, extends/2, method/4, returns/3, trigger/2, callback_arg/4,
-           global/1, removed_class/2, removed_method/3, removed_trigger/2, source/3,
+           external_type/1, global/1, removed_class/2, removed_method/3, removed_trigger/2, source/3,
            complete_owner/1, custom_trigger/1, closed_world/1, custom_trigger_class/1.
 % Fakta boleh tersebar di beberapa file di kb/facts/.
 :- multifile class/1, extends/2, method/4, returns/3, trigger/2, callback_arg/4,
-           global/1, removed_class/2, removed_method/3, removed_trigger/2, source/3,
+           external_type/1, global/1, removed_class/2, removed_method/3, removed_trigger/2, source/3,
            complete_owner/1, closed_world/1, custom_trigger_class/1.
 
 :- prolog_load_context(directory, Dir), retractall(kbs_dir(_)), assertz(kbs_dir(Dir)).

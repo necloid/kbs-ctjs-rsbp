@@ -69,7 +69,8 @@ def check_kb_regenerates() -> None:
             if not ok:
                 report(False, name, f"{script}: {last}")
                 return
-        files = [*(f"kb/facts/{p.name}" for p in (ROOT / "kb" / "facts").glob("*.pl")), "kb/migration_skipped.md"]
+        files = [*(f"kb/facts/{p.name}" for p in (ROOT / "kb" / "facts").glob("*.pl")),
+                 "kb/migration_skipped.md", "kb/signatures.json"]
         diff = [f for f in files
                 if (t / f).read_bytes().replace(b"\r\n", b"\n") != (ROOT / f).read_bytes().replace(b"\r\n", b"\n")]
     report(not diff, name, f"beda: {diff}" if diff else f"{len(files)} file identik")

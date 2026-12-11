@@ -1,6 +1,80 @@
 Verified ChatTriggers 3.x API facts:
 - Triggers are registered with the global function register("<trigger name>", callback). It returns the trigger, so modifiers chain on it: register("<trigger name>", callback).<modifier>(...)
-- trigger "chat" (ChatTrigger): callback args [last] ChatTrigger.Event; modifiers: addParameter, addParameters, getMethod, getType, isRegistered, setCaseInsensitive, setChatCriteria, setContains, setCriteria, setEnd, setExact, setFormatted, setMethod, setParameter, setParameters, setPriority, setStart, setType, triggerIfCanceled, unregister
-- class ChatLib: INSTANCE [0 args], actionBar [1 arg], addColor [1 arg], addToSentMessageHistory [1-2 args], chat [1 arg], clearChat [0 args], command [1-2 args], copyToClipboard [1 arg], deleteChat [1 arg], editChat [1+ args], getCenteredText [1 arg], getChatBreak [0-1 args], getChatLines [0 args], getChatWidth [0 args], removeFormatting [1 arg], replaceFormatting [1 arg], say [1 arg], simulateChat [1 arg]
-- class TextComponent: actionBar [0 args], chat [0 args], contains [1 arg], containsAll [1 arg], delete [0 args], edit [0+ args], get [1 arg], getChatLineId [0 args], getContents [0 args], getFormattedText [0 args], getSiblings [0 args], getSize [0 args], getString [0 args], getStyle [0 args], getUnformattedText [0 args], getVisualOrderText [0 args], indexOf [1 arg], isEmpty [0 args], isRecursive [0 args], iterator [0 args], toString [0 args], withChatLineId [0-1 args], withRecursive [0-1 args], withText [1 arg], withTextAt [2 args], withoutTextAt [1 arg]
+- trigger "chat" (ChatTrigger): callback args [last] ChatTrigger.Event
+  modifiers:
+  .addParameter(parameter: String): ChatTrigger
+  .addParameters(vararg parameters: String): ChatTrigger
+  .getMethod(): Any
+  .getType(): ITriggerType
+  .isRegistered()
+  .setCaseInsensitive(): ChatTrigger
+  .setChatCriteria(chatCriteria: Any): ChatTrigger
+  .setContains(): ChatTrigger
+  .setCriteria(chatCriteria: Any): ChatTrigger
+  .setEnd(): ChatTrigger
+  .setExact(): ChatTrigger
+  .setFormatted(formatted?: Boolean)
+  .setMethod(method: Any)
+  .setParameter(parameter: String): ChatTrigger
+  .setParameters(vararg parameters: String): ChatTrigger
+  .setPriority(priority: Priority): Trigger
+  .setStart(): ChatTrigger
+  .setType(type: ITriggerType)
+  .triggerIfCanceled(bool: Boolean): ChatTrigger
+  .unregister(): Trigger
+- class ChatLib
+  INSTANCE: ChatLib
+  actionBar(text: Any?)
+  addColor(message: String?): String
+  addToSentMessageHistory(index?: Int, message: String)
+  chat(text: Any?)
+  clearChat()
+  command(text: String, clientSide?: Boolean)
+  copyToClipboard(text: String)
+  deleteChat(regexp: NativeRegExp)
+  deleteChat(toDelete: String)
+  deleteChat(toDelete: TextComponent)
+  deleteChat(chatLineId: Int)
+  deleteChat(matcher: (TextComponent) -> Boolean)
+  editChat(regexp: NativeRegExp, vararg replacements: Any)
+  editChat(toReplace: String, vararg replacements: Any)
+  editChat(toReplace: TextComponent, vararg replacements: Any)
+  editChat(chatLineId: Int, vararg replacements: Any)
+  editChat(matcher: (TextComponent) -> Boolean, vararg replacements: Any)
+  getCenteredText(text: String): String
+  getChatBreak(separator?: String): String
+  getChatLines(): List<String>
+  getChatWidth(): Int
+  removeFormatting(text: String): String
+  replaceFormatting(text: String): String
+  say(text: String)
+  simulateChat(text: Any?)
+- class TextComponent
+  actionBar(): TextComponent
+  chat(): TextComponent
+  contains(element: NativeObject)
+  containsAll(elements: Collection<NativeObject>)
+  delete(): TextComponent
+  edit(newText: TextComponent): TextComponent
+  edit(vararg parts: Any)
+  get(index: Int)
+  getChatLineId()
+  getContents(): ComponentContents
+  getFormattedText()
+  getSiblings(): MutableList<Component>
+  getSize()
+  getString(): String
+  getStyle(): Style
+  getUnformattedText()
+  getVisualOrderText(): FormattedCharSequence
+  indexOf(element: NativeObject)
+  isEmpty()
+  isRecursive(): Boolean
+  iterator()
+  toString()
+  withChatLineId(id?: Int)
+  withRecursive(recursive?: Boolean)
+  withText(value: Any)
+  withTextAt(index: Int, value: Any)
+  withoutTextAt(index: Int)
 - REMOVED ChatLib.getChatMessage() -> use event.message
