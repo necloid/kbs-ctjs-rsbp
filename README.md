@@ -71,15 +71,23 @@ bertipe OpenAI bisa dipakai dengan mengganti `LLM_BASE_URL` dan `LLM_MODEL`.
 ```bash
 PYTHONPATH=src python ui/server.py                        # buka http://127.0.0.1:8000
 PYTHONPATH=src python ui/server.py --results results/pilot --port 8080
+PYTHONPATH=src python ui/server.py --baseline results/full_v1   # folder pembanding metrik (default)
 ```
 
 Tiga tampilan, tanpa pustaka tambahan (hanya pustaka standar Python):
-- **Cek kode**: tempel kode JS CTJS → putusan rule engine per pemakaian API, aturan, pengganti, dan
+- **Cek kode**: tempel kode JS CTJS → putusan rule engine per pemakaian API, aturan, pengganti,
+  tanda tangan resmi member yang ditemukan (`kb/signatures.json`, mis. `ChatLib.chat(text: Any?)`), dan
   bukti yang bisa dibuka ke baris source `vendor/ctjs`, plus pesan perbaikan yang akan dikirim ke LLM.
   Kode tidak dijalankan, hanya `node --check`.
+  Tombol **Kenapa?** pada setiap putusan menampilkan jejak inferensinya: kueri `verdict/6` ke Prolog,
+  urutan aturan R0 → R2 → R7 → R4 → R5 → R1 → R3 → R6 → R6' (mana yang gagal, mana yang terpicu, mana
+  yang tidak dicoba), fakta KB yang menjadi bukti beserta artinya dan baris source-nya, klausa
+  `kb/rules.pl` yang terpicu, dan kesimpulannya. Status akhir kode juga dijelaskan.
 - **Hasil eksperimen**: setiap kasus × konfigurasi × run, dengan seluruh percobaan `llm_kbs`
-  (kode ditolak → pesan perbaikan → kode baru).
-- **Metrik**: isi `metrics.json`, tabel CSV, dan grafik dari `eval/evaluate.py`.
+  (kode ditolak → pesan perbaikan → kode baru), serta konteks KB yang dikirim ke LLM
+  (`data/context/<id>.txt`).
+- **Metrik**: isi `metrics.json` dari `eval/evaluate.py`; jika folder `--baseline` ada, tingkat
+  halusinasi dan akurasi dibandingkan dengan run lama.
 
 Server hanya mendengar `127.0.0.1` dan tidak memanggil API LLM. Kodenya ada di `ui/`, bukan
 `src/kbs/`, agar hash kode di `manifest.json` hasil tidak berubah.

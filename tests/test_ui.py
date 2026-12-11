@@ -139,7 +139,8 @@ def test_http_endpoints(live):
 
 def test_http_not_found(live):
     base, _ = live
-    for path in ("/api/result?case=../x&config=llm_kbs&run=1", "/api/nope", "/api/figure?name=../metrics.json"):
+    for path in ("/api/result?case=../x&config=llm_kbs&run=1", "/api/nope", "/api/figure?name=../metrics.json",
+                 "/api/context?case=chat-01"):
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(base + path)
         assert e.value.code == 404
@@ -154,3 +155,117 @@ def test_real_checker_flags_removed_api():
     bad = [v for v in out["verdicts"] if v["status"] == "UNSUPPORTED"]
     assert any(v["usage"]["member"] == "getChatMessage" for v in bad)
     assert out["status"] == "FAILED" and out["issues"]
+
+
+SIGS = {"ChatLib": {"chat": [{"kind": "method", "params": [{"name": "text", "type": "Any?", "optional": False,
+                                                            "vararg": False}], "return_type": None}]},
+        "CommandTrigger": {"setName": [{"kind": "method", "params": [
+            {"name": "name", "type": "String", "optional": False, "vararg": False},
+            {"name": "overrideExisting", "type": "Boolean", "optional": True, "vararg": False}],
+            "return_type": "CommandTrigger"}]}}
+
+
+def _verdict(kind, owner, member, fact):
+    return {"usage": {"kind": kind, "owner": owner, "member": member}, "status": "VERIFIED",
+            "evidence": [{"fact": "trigger(command,'CommandTrigger')"}, {"fact": fact}]}
+
+
+def test_signer_uses_declaring_owner_from_evidence(tmp_path):
+    p = tmp_path / "sig.json"
+    p.write_text(json.dumps(SIGS))
+    s = server.Signer(p)
+    assert s.lines(_verdict("call", "ChatLib", "chat", "method('ChatLib',chat,1,1)")) == ["ChatLib.chat(text: Any?)"]
+    # modifier: usage.owner adalah nama trigger, owner sebenarnya dari fakta method/4
+    assert s.lines(_verdict("chain", "command", "setName", "method('CommandTrigger',setName,1,2)")) == [
+        "CommandTrigger.setName(name: String, overrideExisting?: Boolean): CommandTrigger"]
+    assert s.lines({"usage": {"member": "nope"}, "evidence": []}) == []
+    assert server.Signer(tmp_path / "missing.json").lines(_verdict("call", "ChatLib", "chat", "method(ChatLib,chat,1,1)")) == []
+
+
+def test_store_context_and_baseline(tree):
+    ctx = tree / "context"
+    ctx.mkdir()
+    (ctx / "chat-01.txt").write_text("Verified facts")
+    (ctx / "other.txt").write_text("x")
+    base = tree / "old"
+    base.mkdir()
+    (base / "metrics.json").write_text(json.dumps({"n_results": 1}))
+    s = server.Store(tree / "results", tree / "cases", tree / "vendor", context_dir=ctx, baseline_dir=base)
+    assert s.context("chat-01") == "Verified facts"
+    assert s.context("other") is None and s.context("../secret") is None
+    assert s.metrics()["baseline"] == {"dir": str(base), "metrics": {"n_results": 1}}
+    same = server.Store(tree / "results", tree / "cases", tree / "vendor", baseline_dir=tree / "results")
+    assert same.metrics()["baseline"] is None
+    assert server.Store(tree / "results", tree / "cases", tree / "vendor").context("chat-01") is None
+
+
+def test_result_verdicts_get_signatures(tree, tmp_path):
+    p = tmp_path / "sig.json"
+    p.write_text(json.dumps(SIGS))
+    r = _result("llm_only", 2, "SUCCESS")
+    r["attempts"][0]["verdicts"] = [_verdict("call", "ChatLib", "chat", "method('ChatLib',chat,1,1)")]
+    (tree / "results" / "llm_only" / "chat-01_2.json").write_text(json.dumps(r))
+    s = server.Store(tree / "results", tree / "cases", tree / "vendor", signer=server.Signer(p))
+    v = s.result("chat-01", "llm_only", "2")["attempts"][0]["verdicts"][0]
+    assert v["signature"] == ["ChatLib.chat(text: Any?)"]
+
+
+@pytest.mark.skipif(shutil.which("swipl") is None or shutil.which("node") is None, reason="butuh swipl dan node")
+def test_real_checker_attaches_signatures():
+    from kbs.kb import KnowledgeBase
+    check = server.make_checker(KnowledgeBase(), server.Signer())
+    out = check('register("command", () => {\n  ChatLib.chat("hi");\n}).setName("x");\n')
+    sig = {v["usage"]["member"]: v["signature"] for v in out["verdicts"]}
+    assert sig["chat"] and sig["chat"][0].startswith("ChatLib.chat(")
+    assert sig["setName"] and sig["setName"][0].startswith("CommandTrigger.setName(")
+
+
+def test_fact_text_reads_kb_facts():
+    assert server.parse_fact("method('Action.Type',of,1,inf)") == ("method", ["Action.Type", "of", "1", "inf"])
+    assert server.fact_text("method('Text',draw,1,3)") == "Text mendeklarasikan draw dengan 1–3 argumen"
+    assert server.fact_text("removed_method('ChatLib',getChatMessage,none)").endswith("tanpa pengganti")
+    assert server.fact_text("extends('A','B')") == "A mewarisi B"
+    assert server.fact_text("weird") == "weird"
+
+
+def _v(kind, owner, member, n, status, reason, rule, evidence=(), repl=None, htype=None):
+    return {"usage": {"kind": kind, "owner": owner, "member": member, "arg_count": n, "line": 3},
+            "status": status, "reason": reason, "rule": rule, "replacement": repl, "hallucination_type": htype,
+            "evidence": [{"fact": f, "file": "src/A.kt", "line": 1} for f in evidence]}
+
+
+def test_explain_arg_count_shows_rule_order_clause_and_conclusion():
+    v = _v("call", "Text", "draw", 0, "UNSUPPORTED", "arg_count(1-3)", "R3", ["method('Text',draw,1,3)"],
+           htype="invented")
+    e = server.explain(v)
+    assert e["query"] == "verdict(call('Text', 'draw', 0), Status, Reason, Pengganti, Aturan, Bukti)"
+    states = {o["rule"]: o["state"] for o in e["order"]}
+    assert [r for r, st in states.items() if st == "failed"] == ["R0", "R2", "R7", "R4", "R5", "R1"]
+    assert states["R3"] == "fired" and states["R6"] == "skipped"
+    assert "arg_count(Lo-Hi)" in e["clause"]["text"] and e["clause"]["line"] > 1
+    assert "1–3 argumen" in e["conclusion"] and "0 argumen" in e["conclusion"]
+    assert e["facts"][0]["text"] == "Text mendeklarasikan draw dengan 1–3 argumen"
+    assert e["hallucination"].startswith("invented")
+
+
+def test_explain_picks_clause_by_usage_kind_and_fallback():
+    chain = server.explain(_v("chain", "chat", "setFoo", None, "UNSUPPORTED", "removed_method", "R2"))
+    assert chain["clause"]["text"].startswith("rule(chain(")
+    call = server.explain(_v("call", "ChatLib", "getChatMessage", 1, "UNSUPPORTED", "removed_method", "R2",
+                             htype="outdated"))
+    assert call["clause"]["text"].startswith("rule(call(") and call["hallucination"].startswith("outdated")
+    fb = server.explain(_v("call", "X", "y", 0, "UNRESOLVED", "no_rule_applies", "R0"))
+    assert {o["rule"]: o["state"] for o in fb["order"]}["R0*"] == "fired"
+    assert fb["clause"]["text"].startswith("rule(_") and fb["hallucination"] is None
+    r6 = server.explain(_v("call", "ChatLib", "nope", 0, "UNSUPPORTED", "unknown_member", "R6",
+                           ["complete_owner('ChatLib')"]))
+    assert "unknown_member" in r6["clause"]["text"] and "dunia tertutup" in r6["conclusion"]
+
+
+def test_explain_status_follows_pipeline():
+    bad = _v("call", "Text", "draw", 0, "UNSUPPORTED", "arg_count(1-3)", "R3")
+    unres = _v("call", "ChatLib", "x", 0, "UNRESOLVED", "owner_incomplete", "R6'")
+    assert server.explain_status({"syntax_ok": False, "verdicts": []}).startswith("FAILED")
+    assert server.explain_status({"syntax_ok": True, "verdicts": [bad, unres]}).startswith("FAILED karena 1")
+    assert server.explain_status({"syntax_ok": True, "verdicts": [unres]}).startswith("UNRESOLVED_API")
+    assert server.explain_status({"syntax_ok": True, "verdicts": []}).startswith("SUCCESS")
