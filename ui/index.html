@@ -81,8 +81,7 @@ textarea#code { border: 0; outline: 0; resize: none; padding: 12px; background: 
 
 /* verdict items */
 .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.item { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--surface); }
-.item.bad { border-left-color: var(--bad); } .item.warn { border-left-color: var(--warn); } .item.good { border-left-color: var(--good); }
+.item { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--surface); }
 .item-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .item-head .ln { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
 .item-head code { font-weight: 600; overflow-wrap: anywhere; }
@@ -95,10 +94,20 @@ textarea#code { border: 0; outline: 0; resize: none; padding: 12px; background: 
 .rows > li:first-child { border-top: 0; }
 .rows .row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; }
 .rows .row code { overflow-wrap: anywhere; }
-details.group { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
-details.group > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
-details.group > summary .muted { font-weight: 400; }
-details.group[open] > summary { margin-bottom: 8px; }
+/* lipatan: baris bergaris tepi + chevron di kanan */
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+.fold > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 40px 10px 14px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--surface); position: relative; font-size: 14px; font-weight: 600; transition: background .15s; }
+.fold > summary:hover { background: var(--soft); }
+.fold > summary .muted, .fold > summary .small { font-weight: 400; }
+.fold > summary::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -6px;
+  border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform .15s; }
+.fold[open] > summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.fold[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.fold > .fold-body { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; padding: 12px 14px; background: var(--surface); }
+.fold.sm > summary { font-size: 13px; font-weight: 500; padding: 7px 36px 7px 12px; color: var(--ink-2); }
+details.group, details.plain { margin-top: 12px; }
 
 /* reasoning */
 .reason { margin-top: 10px; padding: 14px; background: var(--soft); border-radius: 8px; display: grid; gap: 14px; font-size: 14px; }
@@ -119,10 +128,7 @@ details.group[open] > summary { margin-bottom: 8px; }
 .snippet .n { display: inline-block; width: 44px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
 .snippet .path { padding: 0 10px 4px; color: var(--ink-2); white-space: normal; overflow-wrap: anywhere; }
 pre.box { margin: 0; padding: 10px 12px; background: var(--soft); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
-details > summary { cursor: pointer; }
-details.plain { margin-top: 12px; }
-details.plain > summary { font-size: 13px; color: var(--ink-2); }
-details.plain pre { margin: 8px 0 0; max-height: 380px; overflow: auto; }
+.fold-body > pre.box { margin: 0; max-height: 380px; overflow: auto; }
 
 /* code view */
 .code { background: var(--soft); border-radius: 8px; padding: 8px 0; overflow-x: auto; font: 13px/1.6 var(--mono); }
@@ -156,15 +162,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .cell:hover:not(:disabled) { border-color: var(--ink-2); }
 .cell[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .cell:disabled { cursor: default; color: var(--ink-2); }
-.attempt { margin-top: 20px; }
-.attempt { border-top: 1px solid var(--line); padding-top: 14px; }
-.attempt-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; cursor: pointer; list-style: none; }
-.attempt-head::-webkit-details-marker { display: none; }
-.attempt-head h3::before { content: "▸ "; color: var(--ink-2); }
-.attempt[open] > .attempt-head { margin-bottom: 10px; }
-.attempt[open] > .attempt-head h3::before { content: "▾ "; }
+.attempt { margin-top: 14px; }
 .attempt-head h3 { margin: 0; font-size: 15px; }
-.repair { margin-top: 20px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.repair { margin-top: 14px; padding: 12px 14px; background: var(--accent-soft); border-radius: 8px; }
 .repair pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* metrics */
@@ -328,8 +328,8 @@ function verdictSections(vs, {openGood = false} = {}) {
   if (g.bad.length) h += `<h3>Tidak valid (${g.bad.length})</h3><ul class="items">${d.bad.map(item).join("")}</ul>`;
   if (g.warn.length) h += `<h3>Belum pasti (${g.warn.length})</h3><ul class="items">${d.warn.map(item).join("")}</ul>`;
   if (!g.bad.length && !g.warn.length) h += `<p>Semua pemakaian API ChatTriggers terbukti valid.</p>`;
-  if (g.good.length) h += `<details class="group" ${openGood ? "open" : ""}><summary>Valid (${g.good.length}) <span class="muted">· terbukti oleh fakta KB</span></summary><ul class="rows">${d.good.map(row).join("")}</ul></details>`;
-  if (g.out.length) h += `<details class="group"><summary>Tidak dicek (${g.out.length}) <span class="muted">· tipe objek tidak diketahui atau di luar API ChatTriggers</span></summary><ul class="rows">${d.out.map(row).join("")}</ul></details>`;
+  if (g.good.length) h += `<details class="group fold" ${openGood ? "open" : ""}><summary>Valid (${g.good.length}) <span class="muted">· terbukti oleh fakta KB</span></summary><div class="fold-body"><ul class="rows">${d.good.map(row).join("")}</ul></div></details>`;
+  if (g.out.length) h += `<details class="group fold"><summary>Tidak dicek (${g.out.length}) <span class="muted">· tipe objek tidak diketahui atau di luar API ChatTriggers</span></summary><div class="fold-body"><ul class="rows">${d.out.map(row).join("")}</ul></div></details>`;
   return h;
 }
 function reasonHTML(v, withSentence = true) {
@@ -410,7 +410,7 @@ async function runCheck() {
         <div class="counts">${countLine(r.verdicts)}</div></div>
       ${r.syntax_ok ? "" : `<p class="err"><b>Sintaks:</b> ${esc(r.syntax_error)}</p>`}
       ${verdictSections(r.verdicts)}
-      ${r.issues.length ? `<details class="group"><summary>Pesan perbaikan yang akan dikirim ke LLM</summary><pre class="box">${esc(r.issues.join("\n"))}</pre></details>` : ""}
+      ${r.issues.length ? `<details class="group fold"><summary>Pesan perbaikan yang akan dikirim ke LLM</summary><div class="fold-body"><pre class="box">${esc(r.issues.join("\n"))}</pre></div></details>` : ""}
       ${r.custom_triggers.length ? `<p class="small muted" style="margin-top:12px">Custom trigger di kode: ${r.custom_triggers.map(t => `<code>${esc(t)}</code>`).join(", ")}</p>` : ""}`;
   } catch (err) {
     out.innerHTML = `<p class="err">Gagal memeriksa: ${esc(err.message)}</p>`;
@@ -480,7 +480,7 @@ function selectCase(id) {
             <span class="small muted">Run ${r}</span><br>${f ? tag(f, s) : "—"}</button></td>`;
         }).join("")}</tr>`).join("")}
       </tbody></table>
-      <details class="plain ctx"><summary>Konteks KB yang dikirim ke LLM (LLM + konteks KB dan LLM + KBS)</summary><pre class="box">Memuat…</pre></details>
+      <details class="plain fold sm ctx"><summary>Konteks KB yang dikirim ke LLM (LLM + konteks KB dan LLM + KBS)</summary><div class="fold-body"><pre class="box">Memuat…</pre></div></details>
     </div>
     <div class="card" id="run-detail" style="margin-top:20px"></div>`;
   $$(".cell").forEach(b => b.addEventListener("click", () => selectRun(b.dataset.config, b.dataset.run)));
@@ -508,14 +508,14 @@ async function selectRun(cfg, run) {
     ${r.attempts.map((a, i) => {
       const g = groupVerdicts(a.verdicts), rejected = !a.syntax_ok || g.bad.length;
       const repair = a.repair_prompt ? `<div class="repair"><b>Pesan perbaikan ke LLM</b> <span class="small muted">(dibuat rule engine dari putusan di atas)</span><pre>${esc(a.repair_prompt)}</pre></div>` : "";
-      return `${repair}<details class="attempt" ${i === n - 1 ? "open" : ""}>
+      return `${repair}<details class="attempt fold" ${i === n - 1 ? "open" : ""}>
         <summary class="attempt-head"><h3>Percobaan ${i + 1}${i === n - 1 ? " (akhir)" : ""}</h3>${rejected ? tag(["Ditolak", "bad"]) : tag(["Diterima", "good"])}
-          <span class="small muted">${a.syntax_ok ? countLine(a.verdicts) : "sintaks salah"}</span></summary>
+          <span class="small muted">${a.syntax_ok ? countLine(a.verdicts) : "sintaks salah"}</span></summary><div class="fold-body">
         ${a.syntax_ok ? "" : `<p class="err small" style="margin-bottom:8px">${esc(a.syntax_error)}</p>`}
         ${codeBlock(a.code, a.verdicts)}
         ${verdictSections(a.verdicts)}
-        <details class="plain"><summary>Balasan mentah LLM</summary><pre class="box">${esc(a.response)}</pre></details>
-      </details>`;
+        <details class="plain fold sm"><summary>Balasan mentah LLM</summary><div class="fold-body"><pre class="box">${esc(a.response)}</pre></div></details>
+      </div></details>`;
     }).join("")}`;
 }
 
@@ -561,8 +561,8 @@ async function loadMetrics() {
       ${m.reference_false_positives ? `<li><b>Solusi referensi:</b> ${esc(m.reference_false_positives.total_unsupported)} salah tuduh dari ${esc(m.reference_false_positives.files)} file.</li>` : ""}
       <li><b>Setup:</b> model <code>${esc(fp.model || "?")}</code>, CTJS <code>${esc(fp.ctjs_commit || "?")}</code>, hasil di <code>${esc(short(ix?.results_dir))}</code>${d.baseline ? `, pembanding run lama <code>${esc(short(d.baseline.dir))}</code>` : ""}.</li>
     </ul></div>
-    ${rv.length ? `<details class="card"><summary><b>Pelanggaran aturan per run</b> <span class="muted small">(rata-rata jumlah per run)</span></summary>
-      <div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>Konfigurasi</th>${rules.map(c => `<th class="num">${esc(c)}<div class="small" style="font-weight:400">${esc(RULE_NAME[c] || "")}</div></th>`).join("")}</tr></thead>
+    ${rv.length ? `<details class="fold"><summary>Pelanggaran aturan per run <span class="muted small">(rata-rata jumlah per run)</span></summary>
+      <div class="fold-body" style="overflow-x:auto"><table><thead><tr><th>Konfigurasi</th>${rules.map(c => `<th class="num">${esc(c)}<div class="small" style="font-weight:400">${esc(RULE_NAME[c] || "")}</div></th>`).join("")}</tr></thead>
       <tbody>${order.map(k => rv.find(r => r.config === k)).filter(Boolean).map(r => `<tr><td>${esc(CONFIG_LABEL[r.config] || r.config)}</td>${rules.map(c => `<td class="num">${(+r[c]).toLocaleString("id-ID", {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>` : ""}
   </div>`;
 }
