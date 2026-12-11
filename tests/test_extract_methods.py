@@ -1,6 +1,7 @@
 """Test untuk scripts/extract_methods.py (T11)."""
 
 import importlib.util
+import json
 import re
 import sys
 
@@ -247,6 +248,36 @@ def test_all_exposed_classes_and_trigger_classes_have_owners(facts):
                  "Trigger", "ChatTrigger", "StepTrigger", "RegularTrigger", "CancellableEvent"):
         # RegularTrigger dkk. tidak punya member publik sendiri; owner tetap ada lewat extends
         assert re.search(rf"\n(method|extends)\({re.escape(em.atom(name))}, ", facts), name
+
+
+@needs_ctjs
+def test_signatures_cover_all_methods_with_valid_sources(facts):
+    sigs_path = ROOT / "kb" / "signatures.json"
+    assert sigs_path.exists()
+    assert sigs_path.read_text(encoding="utf-8") == em.generate_signatures()
+    sigs = json.loads(sigs_path.read_text(encoding="utf-8"))
+    methods = re.findall(r"^method\(([^,]+), ([^,]+), \d+, (?:\d+|inf)\)\.$", facts, re.M)
+    assert methods
+    line_cache: dict[str, int] = {}
+    for raw_owner, raw_member in methods:
+        owner = raw_owner.strip("'")
+        member = raw_member.strip("'")
+        entries = sigs.get(owner, {}).get(member)
+        assert entries, f"signature hilang untuk {owner}.{member}"
+        for e in entries:
+            f = e["file"]
+            if f not in line_cache:
+                line_cache[f] = len((CTJS_DIR / f).read_text(encoding="utf-8").splitlines())
+            assert 1 <= e["line"] <= line_cache[f], (owner, member, e)
+    ds = sigs["Renderer"]["drawString"][0]
+    assert [(p["name"], p["type"], p["optional"]) for p in ds["params"]] == [
+        ("ctx", "GuiGraphicsExtractor", False),
+        ("text", "String", False),
+        ("x", "Float", False),
+        ("y", "Float", False),
+        ("color", "Long", True),
+        ("shadow", "Boolean", True),
+    ]
 
 
 @needs_ctjs

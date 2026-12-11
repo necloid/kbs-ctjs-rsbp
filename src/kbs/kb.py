@@ -13,6 +13,7 @@ Pemetaan ApiUsage -> term Prolog (kb/rules.pl):
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from .config import KB_RULES
@@ -58,9 +59,13 @@ def _s(x) -> str:
 
 
 class KnowledgeBase:
-    def __init__(self, rules_path: Path | str | None = None) -> None:
+    def __init__(self, rules_path: Path | str | None = None, signatures_path: Path | str | None = None) -> None:
         self.rules_path = Path(rules_path or KB_RULES)
         self.prolog = _engine(self.rules_path)
+        sig_path = Path(signatures_path) if signatures_path is not None else self.rules_path.parent / "signatures.json"
+        self._signatures: dict[str, dict[str, list[dict]]] = (
+            json.loads(sig_path.read_text(encoding="utf-8")) if sig_path.is_file() else {}
+        )
 
     def _one(self, query: str) -> dict | None:
         res = list(self.prolog.query(query, maxresult=1))
@@ -198,6 +203,37 @@ class KnowledgeBase:
 
         return [x for x in methods if not is_bean(x[0])]
 
+    @staticmethod
+    def _format_param(p: dict) -> str:
+        t = f": {p['type']}" if p.get("type") else ""
+        if p.get("vararg"):
+            return f"vararg {p['name']}{t}"
+        if p.get("optional"):
+            return f"{p['name']}?{t}"
+        return f"{p['name']}{t}"
+
+    @classmethod
+    def _format_signature(cls, member: str, sig: dict) -> str:
+        if sig.get("kind") in ("field", "nested"):
+            ret = sig.get("return_type")
+            return f"{member}: {ret}" if ret else member
+        params = ", ".join(cls._format_param(p) for p in sig.get("params", ()))
+        ret = f": {sig['return_type']}" if sig.get("return_type") else ""
+        return f"{member}({params}){ret}"
+
+    def _member_lines(self, owner: str, member: str, lo: int, hi: str) -> list[str]:
+        sigs = self._signatures.get(owner, {}).get(member)
+        if sigs:
+            return [self._format_signature(member, s) for s in sigs]
+        return [f"{member} {self._arity(lo, hi)}"]
+
+    def _modifier_lines(self, trigger_cls: str, member: str) -> list[str]:
+        for anc in self._ancestors(trigger_cls):
+            sigs = self._signatures.get(anc, {}).get(member)
+            if sigs:
+                return [self._format_signature(member, s) for s in sigs]
+        return [member]
+
     def context_for(self, names: list[str]) -> str:
         """Fakta KB yang relevan dalam bentuk teks, untuk konfigurasi llm_context dan llm_kbs.
 
@@ -214,10 +250,12 @@ class KnowledgeBase:
             a = atom(name)
             is_owner = self._one(f"is_owner({a})") is not None
             if is_owner:
-                parts = [f"{m} {self._arity(lo, hi)}" for m, lo, hi in self._without_bean_props(self._methods(name))]
                 parents = [p for p in self._ancestors(name) if p != name]
                 head = f"- class {name}" + (f" (extends {', '.join(parents)})" if parents else "")
-                out.append(f"{head}: {', '.join(parts)}" if parts else head)
+                out.append(head)
+                for m, lo, hi in self._without_bean_props(self._methods(name)):
+                    for sig_line in self._member_lines(name, m, lo, hi):
+                        out.append(f"  {sig_line}")
                 for m, r in sorted((_s(m), _s(r)) for m, r in self._all(
                         f"removed_method({a}, M, R0), format(atom(R), '~w', [R0])", "[M, R]")):
                     removed.append(f"- REMOVED {name}.{m}() -> " + ("no replacement" if r == "none" else f"use {r}"))
@@ -230,7 +268,12 @@ class KnowledgeBase:
                 mods = sorted({m for anc in self._ancestors(k) for m, _, _ in self._without_bean_props(self._methods(anc))
                                if m[:1].islower() and m not in ("compareTo", "register")})  # tanpa kelas bersarang/konstanta
                 cb = ", ".join(f"[{i}] {t}" for i, t in args) or "see docs"
-                out.append(f'- trigger "{tl}" ({k}): callback args {cb}; modifiers: {", ".join(mods)}')
+                out.append(f'- trigger "{tl}" ({k}): callback args {cb}')
+                if mods:
+                    out.append("  modifiers:")
+                    for m in mods:
+                        for mod_line in self._modifier_lines(k, m):
+                            out.append(f"  .{mod_line}")
             for r in self._all(f"removed_class({a}, R0), format(atom(R), '~w', [R0])", "R"):
                 r = _s(r)
                 removed.append(f"- REMOVED class {name} -> " + ("no replacement" if r == "none" else f"use {r}"))

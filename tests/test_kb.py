@@ -108,8 +108,13 @@ def test_context_for(kb):
     text = kb.context_for(["ChatLib", "chat", "Tessellator"])
     lines = text.splitlines()
     assert lines[0] == "Verified ChatTriggers 3.x API facts:"
-    assert any(l.startswith("- class ChatLib:") and "chat [1 arg]" in l and "editChat [1+ args]" in l for l in lines)
-    assert any(l.startswith('- trigger "chat"') and "setCriteria" in l and "setPriority" in l for l in lines)
+    assert "- class ChatLib" in lines
+    assert "  chat(text: Any?)" in lines
+    edit_lines = [l for l in lines if l.startswith("  editChat(")]
+    assert len(edit_lines) == 5 and any("vararg replacements: Any" in l for l in edit_lines)
+    assert any(l.startswith('- trigger "chat"') for l in lines)
+    assert "  .setChatCriteria(chatCriteria: Any): ChatTrigger" in lines
+    assert "  .setPriority(priority: Priority): Trigger" in lines
     assert "- REMOVED ChatLib.getChatMessage() -> use event.message" in lines
     assert "- REMOVED class Tessellator -> use Renderer3d" in lines
     assert text == kb.context_for(["Tessellator", "chat", "ChatLib"])  # deterministik, urutan input tak berpengaruh
@@ -117,11 +122,17 @@ def test_context_for(kb):
 
 def test_context_shows_how_to_register_a_trigger(kb):
     text = kb.context_for(["chat"])
+    lines = text.splitlines()
     assert 'register("<trigger name>", callback)' in text
-    trigger = next(l for l in text.splitlines() if l.startswith('- trigger "chat"'))
-    mods = trigger.split("modifiers: ")[1].split(", ")
-    assert "register" not in mods  # bukan cara mendaftarkan trigger baru; membingungkan LLM
-    assert "setCriteria" in mods
+    assert any(l.startswith('- trigger "chat"') for l in lines)
+    assert not any(l.startswith("  .register(") for l in lines)  # bukan cara mendaftarkan trigger baru
+    assert "  .setCriteria(chatCriteria: Any): ChatTrigger" in lines
+
+
+def test_context_shows_drawstring_signature(kb):
+    text = kb.context_for(["Renderer", "renderoverlay"])
+    assert "  drawString(ctx: GuiGraphicsExtractor, text: String, x: Float, y: Float, color?: Long, shadow?: Boolean)" in text
+    assert '- trigger "renderoverlay" (RegularTrigger): callback args [0] GuiGraphicsExtractor' in text
 
 
 def test_render_callback_ctx_resolves_to_external_type_and_is_unresolved(kb):

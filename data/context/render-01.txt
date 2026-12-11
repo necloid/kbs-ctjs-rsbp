@@ -1,8 +1,116 @@
 Verified ChatTriggers 3.x API facts:
 - Triggers are registered with the global function register("<trigger name>", callback). It returns the trigger, so modifiers chain on it: register("<trigger name>", callback).<modifier>(...)
-- class Renderer: AQUA [0 args], BLACK [0 args], BLUE [0 args], DARK_AQUA [0 args], DARK_BLUE [0 args], DARK_GRAY [0 args], DARK_GREEN [0 args], DARK_PURPLE [0 args], DARK_RED [0 args], DrawMode [0 args], GOLD [0 args], GRAY [0 args], GREEN [0 args], INSTANCE [0 args], LIGHT_PURPLE [0 args], RED [0 args], RenderSnippet [0 args], ScreenWrapper [0 args], VertexFormat [0 args], WHITE [0 args], YELLOW [0 args], begin [0-3 args], bindTexture [1-2 args], blendFunc [1 arg], colorize [3-4 args], colorized [0 args], deleteTexture [1 arg], depthFunc [1 arg], depthMask [1 arg], disableBlend [0 args], disableCull [0 args], disableDepth [0 args], disableLighting [0 args], draw [0 args], drawCircle [5 args], drawImage [5 args], drawLine [6 args], drawPlayer [1 arg], drawRect [5 args], drawString [4-6 args], drawStringWithShadow [4-5 args], enableBlend [0 args], enableCull [0 args], enableDepth [0 args], enableLighting [0 args], fixAlpha [1 arg], getColor [3-4 args], getFontRenderer [0 args], getPartialTicks [0 args], getRainbow [1-2 args], getRainbowColors [1-2 args], getRenderManager [0 args], getRenderPos [3 args], getStringWidth [1 arg], light [2 args], lineWidth [1 arg], multiply [1 arg], normal [3 args], overlay [2 args], popMatrix [0 args], pos [2-3 args], pushMatrix [0-1 args], rotate [1-4 args], scale [1-3 args], screen [0 args], tex [2 args], translate [2-3 args], tryBlendFuncSeparate [4 args]
-- trigger "renderoverlay" (RegularTrigger): callback args [0] GuiGraphicsExtractor; modifiers: getMethod, getType, isRegistered, setMethod, setPriority, setType, unregister
-- class Text: Align [0 args], draw [1-3 args], exceedsMaxLines [0 args], getAlign [0 args], getBackground [0 args], getBackgroundColor [0 args], getColor [0 args], getFormatted [0 args], getHeight [0 args], getLines [0 args], getMaxLines [0 args], getMaxWidth [0 args], getScale [0 args], getShadow [0 args], getString [0 args], getWidth [0 args], getX [0 args], getY [0 args], setAlign [1 arg], setBackground [1 arg], setBackgroundColor [1 arg], setColor [1 arg], setFormatted [1 arg], setMaxLines [1 arg], setMaxWidth [1 arg], setScale [1 arg], setShadow [1 arg], setString [1 arg], setX [1 arg], setY [1 arg], toString [0 args]
+- class Renderer
+  AQUA
+  BLACK
+  BLUE
+  DARK_AQUA
+  DARK_BLUE
+  DARK_GRAY
+  DARK_GREEN
+  DARK_PURPLE
+  DARK_RED
+  DrawMode: Renderer.DrawMode
+  GOLD
+  GRAY
+  GREEN
+  INSTANCE: Renderer
+  LIGHT_PURPLE
+  RED
+  RenderSnippet: Renderer.RenderSnippet
+  ScreenWrapper: Renderer.ScreenWrapper
+  VertexFormat: Renderer.VertexFormat
+  WHITE
+  YELLOW
+  begin(drawMode?: DrawMode, vertexFormat?: VertexFormat, snippet?: Renderer.RenderSnippet): Renderer
+  bindTexture(texture: Image, textureIndex?: Int): Renderer
+  blendFunc(func: Int): Renderer
+  colorize(red: Float, green: Float, blue: Float, alpha?: Float)
+  colorize(red: Int, green: Int, blue: Int, alpha?: Int): Renderer
+  colorized: Long?
+  deleteTexture(texture: Image): Renderer
+  depthFunc(func: Int): Renderer
+  depthMask(flag: Boolean): Renderer
+  disableBlend(): Renderer
+  disableCull(): Renderer
+  disableDepth(): Renderer
+  disableLighting(): Renderer
+  draw()
+  drawCircle(color: Long, x: Float, y: Float, radius: Float, steps: Int)
+  drawImage(image: Image, x: Float, y: Float, width: Float, height: Float)
+  drawLine(color: Long, x1: Float, y1: Float, x2: Float, y2: Float, thickness: Float)
+  drawPlayer(obj: NativeObject)
+  drawRect(color: Long, x: Float, y: Float, width: Float, height: Float): Renderer
+  drawString(ctx: GuiGraphicsExtractor, text: String, x: Float, y: Float, color?: Long, shadow?: Boolean)
+  drawStringWithShadow(ctx: GuiGraphicsExtractor, text: String, x: Float, y: Float, color?: Long)
+  enableBlend(): Renderer
+  enableCull(): Renderer
+  enableDepth(): Renderer
+  enableLighting(): Renderer
+  fixAlpha(color: Long): Long
+  getColor(red: Int, green: Int, blue: Int, alpha?: Int): Long
+  getFontRenderer()
+  getPartialTicks()
+  getRainbow(step: Float, speed?: Float): Long
+  getRainbowColors(step: Float, speed?: Float): IntArray
+  getRenderManager()
+  getRenderPos(x: Float, y: Float, z: Float): Vec3f
+  getStringWidth(text: String)
+  light(u: Int, v: Int): Renderer
+  lineWidth(width: Float): Renderer
+  multiply(quaternion: Quaternionf): Renderer
+  normal(x: Float, y: Float, z: Float): Renderer
+  overlay(u: Int, v: Int): Renderer
+  popMatrix(): Renderer
+  pos(x: Float, y: Float, z?: Float): Renderer
+  pushMatrix(stack?: UMatrixStack): Renderer
+  rotate(angle: Float, x?: Float, y?: Float, z?: Float): Renderer
+  scale(scaleX: Float, scaleY?: Float, scaleZ?: Float): Renderer
+  screen: Renderer.ScreenWrapper
+  tex(u: Float, v: Float): Renderer
+  translate(x: Float, y: Float, z?: Float): Renderer
+  tryBlendFuncSeparate(sourceFactor: Int, destFactor: Int, sourceFactorAlpha: Int, destFactorAlpha: Int): Renderer
+- trigger "renderoverlay" (RegularTrigger): callback args [0] GuiGraphicsExtractor
+  modifiers:
+  .getMethod(): Any
+  .getType(): ITriggerType
+  .isRegistered()
+  .setMethod(method: Any)
+  .setPriority(priority: Priority): Trigger
+  .setType(type: ITriggerType)
+  .unregister(): Trigger
+- class Text
+  Align: Text.Align
+  draw(ctx: GuiGraphicsExtractor, x?: Int?, y?: Int?): Text
+  exceedsMaxLines(): Boolean
+  getAlign(): Align
+  getBackground(): Boolean
+  getBackgroundColor(): Long
+  getColor(): Long
+  getFormatted(): Boolean
+  getHeight(): Float
+  getLines(): List<String>
+  getMaxLines(): Int
+  getMaxWidth(): Int
+  getScale(): Float
+  getShadow(): Boolean
+  getString(): String
+  getWidth(): Int
+  getX(): Int
+  getY(): Int
+  setAlign(align: Any): Text
+  setBackground(background: Boolean): Text
+  setBackgroundColor(backgroundColor: Long): Text
+  setColor(color: Long): Text
+  setFormatted(formatted: Boolean): Text
+  setMaxLines(maxLines: Int): Text
+  setMaxWidth(maxWidth: Int): Text
+  setScale(scale: Float): Text
+  setShadow(shadow: Boolean): Text
+  setString(string: String): Text
+  setX(x: Int): Text
+  setY(y: Int): Text
+  toString()
 - REMOVED Renderer.disableAlpha() -> no replacement
 - REMOVED Renderer.drawShape() -> use Shape.draw
 - REMOVED Renderer.enableAlpha() -> no replacement

@@ -25,6 +25,7 @@ dicatat sebagai `global/1` agar tidak dianggap karangan; member-nya tidak dicek.
 | | | `extends/2` | 51 |
 | | | `returns/3` (hanya tipe owner CTJS) | 639 |
 | | | `complete_owner/1` (54 dari 61 `class/1`) | 86 |
+| `signatures.json` | `scripts/extract_methods.py` | tanda tangan parameter + tipe (untuk `context_for` saja, tidak dipakai `rules.pl`) | 2335 |
 
 | `facts/migration.pl` | `scripts/build_migration.py` (T13, tabel kurasi) | `removed_class/2` | 7 |
 | | | `removed_method/3` | 62 |
@@ -73,7 +74,10 @@ Pemetaan Kotlin → yang terlihat dari JS (detail di docstring `scripts/extract_
 - `complete_owner` tidak diberikan untuk enum, owner dengan supertipe non-CTJS (`Trigger` : `Comparable`,
   `Gui` : `UScreen`, `Config` : `Vigilant`, `Toast` : Toast Minecraft, `TextComponent` : `Component`, ...),
   dan turunannya. Karena itu semua kelas trigger **tidak** complete.
-- Konstruktor (`new X(...)`) tidak dicatat; kontrak belum punya faktanya.
+- Tanda tangan parameter + tipe diekstrak ke `kb/signatures.json` (berisi `kind`, `params` dengan
+  `name`/`type`/`optional`/`vararg`, `return_type`, dan `file`/`line` ke `vendor/ctjs` untuk setiap
+  `method/4`). Berkas ini **hanya** dibaca oleh `KnowledgeBase.context_for` untuk menyusun konteks prompt
+  dan tidak dimuat oleh `kb/rules.pl`.
 - Member bawaan JVM `Object` (`toString`, `equals`, `hashCode`, `getClass`/`class`, `wait`, `notify*`) tidak
   dicatat karena tidak ada di source CTJS (lihat pertanyaan terbuka T11 di `docs/PROGRESS.md`).
 
@@ -104,13 +108,14 @@ bash scripts/fetch_ctjs.sh
 python scripts/extract_globals.py          # tulis kb/facts/globals.pl
 python scripts/extract_globals.py --check  # exit 1 jika berkas tidak sesuai source
 python scripts/extract_triggers.py         # tulis kb/facts/triggers.pl (juga mendukung --check)
-python scripts/extract_methods.py          # tulis kb/facts/methods.pl (--check, --compare-api)
+python scripts/extract_methods.py          # tulis kb/facts/methods.pl + kb/signatures.json (--check, --compare-api)
 python scripts/build_migration.py          # tulis kb/facts/migration.pl + kb/migration_skipped.md (--check)
 python scripts/validate_kb.py              # T14: exit 1 jika ada pelanggaran (juga dijalankan di pytest)
 ```
 
-`globals.pl`, `triggers.pl`, `methods.pl`, `migration.pl`, dan `migration_skipped.md` adalah berkas hasil
-generasi; jangan diedit manual (untuk T13, ubah tabel kurasi di `scripts/build_migration.py`).
+`globals.pl`, `triggers.pl`, `methods.pl`, `signatures.json`, `migration.pl`, dan `migration_skipped.md`
+adalah berkas hasil generasi; jangan diedit manual (untuk T13, ubah tabel kurasi di
+`scripts/build_migration.py`).
 
 ## Catatan cakupan
 

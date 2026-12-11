@@ -44,6 +44,7 @@ Pemakaian: python scripts/extract_methods.py [--check] [--compare-api]
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -62,6 +63,7 @@ CTJS_PKG = "com.chattriggers.ctjs."
 API_PKG = "com.chattriggers.ctjs.api."
 JS_PATH = "src/main/resources/assets/ctjs/js/moduleProvidedLibs.js"
 OUT_PATH = ROOT / "kb" / "facts" / "methods.pl"
+OUT_SIGNATURES = ROOT / "kb" / "signatures.json"
 TRIGGERS_PL = ROOT / "kb" / "facts" / "triggers.pl"
 
 LOAD_CLASS = re.compile(r'^\s*loadClass\(\s*"([\w.]+)"\s*(?:,\s*"(\w+)"\s*)?\)\s*;')
@@ -75,6 +77,14 @@ NEUTRAL_SUPERS = {"Any", "kotlin.Any"}
 
 # ---------------------------------------------------------------- model hasil parse
 
+@dataclass(frozen=True)
+class Param:
+    name: str
+    type: str | None
+    optional: bool = False
+    vararg: bool = False
+
+
 @dataclass
 class Member:
     name: str
@@ -86,6 +96,7 @@ class Member:
     ret_raw: str | None = None  # teks tipe/ekspresi, diresolusi belakangan
     ret_hint: str | None = None  # "this" | "call:<nama>" | "ctor:<Nama>"
     override: bool = False  # `override` tanpa visibilitas eksplisit: ikut visibilitas induk
+    params: tuple[Param, ...] = ()
 
 
 @dataclass
@@ -172,7 +183,7 @@ def _expr_hint(src: bytes, expr) -> tuple[str | None, str | None]:
 
 
 def _type_text(src: bytes, n) -> str:
-    return _text(src, n)
+    return re.sub(r"\s+", " ", _text(src, n)).strip()
 
 
 def _fun_body_expr(fn):
@@ -197,10 +208,10 @@ def _parse_function(src: bytes, fn, static: bool, issues: list[str], hidden: set
             hidden.add(_text(src, ident))
         return None
     name_node = None
-    receiver = False
+    receiver_type: str | None = None
     for c in fn.named_children:
         if c.type in TYPE_NODES and name_node is None:
-            receiver = True
+            receiver_type = _type_text(src, c)
         if c.type == "identifier":
             name_node = c
             break
@@ -209,30 +220,47 @@ def _parse_function(src: bytes, fn, static: bool, issues: list[str], hidden: set
         return None
     name = _text(src, name_node)
     params = _child(fn, "function_value_parameters")
+    raw_params: list[list] = []
+    if receiver_type is not None:
+        raw_params.append(["receiver", receiver_type, False, False])
     n = n_default = 0
     vararg = False
-    prev_param = False
+    next_vararg = False
+    cur_param: list | None = None
     for c in params.named_children if params else []:
         if c.type == "parameter":
             n += 1
-            prev_param = True
+            ident = _child(c, "identifier")
+            pname = _text(src, ident) if ident else f"arg{n}"
+            tnode = next((ch for ch in c.named_children if ch.type in TYPE_NODES), None)
+            ptype = _type_text(src, tnode) if tnode else None
+            cur_param = [pname, ptype, False, next_vararg]
+            raw_params.append(cur_param)
+            next_vararg = False
         elif c.type == "parameter_modifiers":
             if "vararg" in _text(src, c):
                 vararg = True
+                next_vararg = True
         elif c.type in ("line_comment", "block_comment"):
             continue
         else:
-            if prev_param:  # ekspresi setelah parameter = nilai default
+            if cur_param is not None:  # ekspresi setelah parameter = nilai default
                 n_default += 1
-            prev_param = False
-    if receiver:
+                cur_param[2] = True
+                cur_param = None
+    if receiver_type is not None:
         n += 1
+    jvm_overloads = _has_ann(mods, "JvmOverloads")
     if vararg:
         lo, hi = n - 1, None
-    elif _has_ann(mods, "JvmOverloads"):
+    elif jvm_overloads:
         lo, hi = n - n_default, n
     else:
         lo, hi = n, n
+    parsed_params = tuple(
+        Param(pname, ptype, optional=has_def and jvm_overloads, vararg=is_vararg)
+        for pname, ptype, has_def, is_vararg in raw_params
+    )
     ret_raw = ret_hint = None
     after_params = False
     for c in fn.named_children:
@@ -245,7 +273,8 @@ def _parse_function(src: bytes, fn, static: bool, issues: list[str], hidden: set
             break
     if ret_raw is None:
         _, ret_hint = _expr_hint(src, _fun_body_expr(fn))
-    return Member(name, lo, hi, _line(name_node), "method", static, ret_raw, ret_hint, _is_override(mods))
+    return Member(name, lo, hi, _line(name_node), "method", static, ret_raw, ret_hint,
+                  _is_override(mods), parsed_params)
 
 
 def _property_members(src: bytes, name: str, line: int, mods: str, is_var: bool, type_raw: str | None,
@@ -254,7 +283,8 @@ def _property_members(src: bytes, name: str, line: int, mods: str, is_var: bool,
         return [Member(name, 0, 0, line, "field", static, type_raw, hint)]
     out = [Member(_getter_name(name), 0, 0, line, "method", static, type_raw, hint)]
     if is_var and not setter_private:
-        out.append(Member(_setter_name(name), 1, 1, line, "method", static))
+        out.append(Member(_setter_name(name), 1, 1, line, "method", static,
+                          params=(Param(name, type_raw),)))
     if is_var and re.search(r"\blateinit\b", mods):
         # lateinit: backing field ikut publik dengan visibilitas properti
         out.append(Member(name, 0, 0, line, "field", static, type_raw, hint))
@@ -346,7 +376,7 @@ def _parse_class(src: bytes, node, path: str, package: str, outer: ClassDecl | N
     # parameter konstruktor primer: val/var -> properti instance
     ctor = _child(node, "primary_constructor")
     cparams = _child(ctor, "class_parameters") if ctor else None
-    data_props = []
+    data_props: list[tuple[str, str | None]] = []
     for cp in cparams.named_children if cparams else []:
         if cp.type != "class_parameter":
             continue
@@ -356,21 +386,24 @@ def _parse_class(src: bytes, node, path: str, package: str, outer: ClassDecl | N
         cmods = _modifiers(src, cp)
         cid = _child(cp, "identifier")
         cname = _text(src, cid)
-        data_props.append(cname)
+        ctype = next((c for c in cp.named_children if c.type in TYPE_NODES), None)
+        ctype_str = _type_text(src, ctype) if ctype else None
+        data_props.append((cname, ctype_str))
         if not _visible(cmods):
             continue
-        ctype = next((c for c in cp.named_children if c.type in TYPE_NODES), None)
         decl.members += _property_members(src, cname, _line(cid), cmods, kw == "var",
-                                          _type_text(src, ctype) if ctype else None, None, False, False, False)
+                                          ctype_str, None, False, False, False)
     if decl.is_data:
         for i, _ in enumerate(data_props, start=1):
             decl.members.append(Member(f"component{i}", 0, 0, decl.line, "method", False))
-        decl.members.append(Member("copy", len(data_props), len(data_props), decl.line, "method", False, None, "this"))
+        decl.members.append(Member("copy", len(data_props), len(data_props), decl.line, "method", False, None,
+                                   "this", params=tuple(Param(n, t) for n, t in data_props)))
 
     body = _child(node, "class_body") or _child(node, "enum_class_body")
     if kind == "enum":
         decl.members.append(Member("values", 0, 0, decl.line, "method", True))
-        decl.members.append(Member("valueOf", 1, 1, decl.line, "method", True, None, "this"))
+        decl.members.append(Member("valueOf", 1, 1, decl.line, "method", True, None, "this",
+                                   params=(Param("value", "String"),)))
         decl.members.append(Member("getEntries", 0, 0, decl.line, "method", True))  # Kotlin >= 1.9
     for c in body.named_children if body else []:
         if c.type == "enum_entry":
@@ -482,6 +515,7 @@ class Owner:
     returns: list[ReturnsFact] = field(default_factory=list)
     external_supers: list[str] = field(default_factory=list)
     complete: bool = False
+    signatures: dict[str, list[dict]] = field(default_factory=dict)
 
 
 def _bean_name(getter: str) -> str | None:
@@ -654,9 +688,25 @@ def build_owners(files: list[ParsedFile], roots: dict[str, str]) -> dict[str, Ow
             o.methods.append(MethodFact(name, lo, hi, line))
             if any(m.kind == "nested" for m in ms):
                 nested_fqn = f"{d.fqn}.{name}"
-                if nested_fqn in fqn_owner:
-                    o.returns.append(ReturnsFact(name, fqn_owner[nested_fqn], line))
+                ret_t = fqn_owner.get(nested_fqn)
+                o.signatures[name] = [{
+                    "kind": "nested",
+                    "params": [],
+                    "return_type": ret_t,
+                    "file": d.path,
+                    "line": min(m.line for m in ms),
+                }]
+                if ret_t:
+                    o.returns.append(ReturnsFact(name, ret_t, line))
                 continue
+            o.signatures[name] = [{
+                "kind": m.kind,
+                "params": [{"name": p.name, "type": p.type, "optional": p.optional, "vararg": p.vararg}
+                           for p in m.params],
+                "return_type": m.ret_raw or ret_of(m),
+                "file": d.path,
+                "line": m.line,
+            } for m in sorted(ms, key=lambda m: (m.line, m.min))]
             rets = {ret_of(m) for m in ms}
             if len(rets) == 1 and (t := rets.pop()):
                 o.returns.append(ReturnsFact(name, t, line))
@@ -758,6 +808,13 @@ def generate(owners: dict[str, Owner] | None = None) -> str:
     return "\n".join(out)
 
 
+def generate_signatures(owners: dict[str, Owner] | None = None) -> str:
+    """Data tanda tangan parameter & tipe untuk context prompt (tidak dipakai rules.pl)."""
+    owners = owners if owners is not None else extract()
+    data = {name: owners[name].signatures for name in sorted(owners, key=str.lower)}
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
 # ---------------------------------------------------------------- pembanding ctjs.api
 
 API_CLASS = re.compile(r"^public (?:[\w ]*?)class ([\w/$]+)")
@@ -810,15 +867,20 @@ def main() -> int:
         print("\n".join(compare_api(owners)) or "tidak ada beda")
         return 0
     text = generate(owners)
+    sigs = generate_signatures(owners)
     if args.check:
-        return 0 if OUT_PATH.read_text(encoding="utf-8") == text else 1
+        ok_pl = OUT_PATH.read_text(encoding="utf-8") == text
+        ok_sig = OUT_SIGNATURES.exists() and OUT_SIGNATURES.read_text(encoding="utf-8") == sigs
+        return 0 if ok_pl and ok_sig else 1
     OUT_PATH.write_text(text, encoding="utf-8", newline="\n")
+    OUT_SIGNATURES.write_text(sigs, encoding="utf-8", newline="\n")
     n_m = sum(len(o.methods) for o in owners.values())
     n_e = sum(len(o.extends) for o in owners.values())
     n_r = sum(len(o.returns) for o in owners.values())
     n_c = sum(o.complete for o in owners.values())
     print(f"{OUT_PATH.relative_to(ROOT)}: {len(owners)} owner, {n_m} method, {n_e} extends, "
           f"{n_r} returns, {n_c} complete_owner")
+    print(f"{OUT_SIGNATURES.relative_to(ROOT)}: {sum(len(v) for o in owners.values() for v in o.signatures.values())} signature")
     if issues:
         print("Masalah (owner terkait tidak complete):\n  " + "\n  ".join(issues))
     return 0
