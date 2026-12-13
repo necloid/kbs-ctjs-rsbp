@@ -1,10 +1,10 @@
 """CLI eksperimen (T34).
 
     python -m kbs.run --config llm_kbs --cases data/test_cases --runs 3 --backend mock
-    python -m kbs.run --config all --cases data/test_cases --runs 1 --ids event-01,render-02 --backend deepseek --yes
+    python -m kbs.run --config all --cases data/test_cases --runs 1 --ids event-01,render-02 --backend nanogpt --yes
 
-Backend `deepseek` memanggil API berbayar: tanpa `--yes` CLI hanya mencetak estimasi jumlah panggilan
-(tugas AGENT+APPROVAL butuh persetujuan biaya). Hasil yang sudah ada dilewati kecuali `--force` (bisa dilanjutkan).
+Backend berbayar (`deepseek`, `nanogpt`) memanggil API eksternal: tanpa `--yes` CLI hanya mencetak
+estimasi jumlah panggilan. Hasil yang sudah ada dilewati kecuali `--force` (bisa dilanjutkan).
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ from . import config
 from .context import stale_cases
 from .pipeline import result_path, run_case, save_result
 from .provenance import fingerprint, record_run
+
+PAID_BACKENDS = ("deepseek", "nanogpt")
 
 
 def load_cases(path: Path, ids: list[str] | None = None) -> list[dict]:
@@ -48,10 +50,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cases", type=Path, default=config.TEST_CASES_DIR)
     ap.add_argument("--ids", default="", help="daftar id kasus dipisah koma (default: semua)")
     ap.add_argument("--runs", type=int, default=config.RUNS_PER_CASE)
-    ap.add_argument("--backend", choices=["mock", "deepseek"], default="mock")
+    ap.add_argument("--backend", choices=["mock", "deepseek", "nanogpt"], default="mock")
     ap.add_argument("--out", type=Path, default=config.RESULTS_DIR)
     ap.add_argument("--force", action="store_true", help="tulis ulang hasil yang sudah ada")
-    ap.add_argument("--yes", action="store_true", help="izinkan panggilan API berbayar (backend deepseek)")
+    ap.add_argument("--yes", action="store_true", help="izinkan panggilan API berbayar (backend deepseek/nanogpt)")
     args = ap.parse_args(argv)
 
     configs = list(config.CONFIGS) if args.config == "all" else [args.config]
@@ -64,20 +66,25 @@ def main(argv: list[str] | None = None) -> int:
     lo, hi = estimate_calls(len({t[0]["id"] for t in todo}), configs, args.runs)
     print(f"{len(todo)} run akan dijalankan ({len(cases)} kasus x {configs} x {args.runs} run, "
           f"hasil yang sudah ada dilewati). Panggilan LLM: {lo}..{hi} (maks. dengan perbaikan).")
-    if args.backend == "deepseek" and not args.yes:
-        print("Backend deepseek berbayar: jalankan ulang dengan --yes setelah disetujui. (Panggilan yang "
+    if args.backend in PAID_BACKENDS and not args.yes:
+        print(f"Backend {args.backend} berbayar: jalankan ulang dengan --yes setelah disetujui. (Panggilan yang "
               "sudah ada di results/_cache tidak dihitung ulang biayanya.)")
         return 2
 
+    from . import llm
     from .kb import KnowledgeBase
-    from .llm import DeepSeekBackend, MockBackend
 
-    if args.backend == "deepseek":
+    if args.backend in PAID_BACKENDS:
         from dotenv import load_dotenv
 
         load_dotenv(config.ROOT / ".env")  # env yang sudah di-set di shell tetap menang
 
-    backend = DeepSeekBackend() if args.backend == "deepseek" else MockBackend()
+    backends = {
+        "mock": llm.MockBackend,
+        "deepseek": llm.DeepSeekBackend,
+        "nanogpt": llm.NanoGPTBackend,
+    }
+    backend = backends[args.backend]()
     kb = KnowledgeBase()
     if todo:
         stale = stale_cases([c for c in cases if any(t[1] != "llm_only" for t in todo)], kb)
@@ -90,7 +97,7 @@ def main(argv: list[str] | None = None) -> int:
         path = save_result(res, args.out)
         print(f"[{i}/{len(todo)}] {case['id']} {c} run{r}: {res['final_status']} "
               f"({len(res['attempts'])} attempt) -> {path}")
-    if args.backend == "deepseek":
+    if args.backend in PAID_BACKENDS:
         print(f"Panggilan API nyata: {backend.api_calls} (sisanya dari cache)")
     return 0
 

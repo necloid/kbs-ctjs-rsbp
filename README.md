@@ -63,8 +63,10 @@ swipl -q -g "consult('kb/rules.pl'), halt"   # cek aturan bisa dimuat
 pytest
 ```
 
-Untuk backend `deepseek`: salin `.env.example` ke `.env`, lalu isi `LLM_API_KEY`. Penyedia lain yang
-bertipe OpenAI bisa dipakai dengan mengganti `LLM_BASE_URL` dan `LLM_MODEL`.
+Untuk backend berbayar (`--backend nanogpt` dengan model beku `deepseek/deepseek-v4.1-flash-1017` di
+`src/kbs/config.py`, atau `--backend deepseek`): salin `.env.example` ke `.env`, lalu isi
+`NANOGPT_API_KEY` atau `LLM_API_KEY`. Penyedia lain yang bertipe OpenAI bisa dipakai dengan mengganti
+`LLM_BASE_URL` dan `LLM_MODEL` (wajib `--yes` saat menjalankan `python -m kbs.run`).
 
 ## Verifikasi dan jejak hasil
 

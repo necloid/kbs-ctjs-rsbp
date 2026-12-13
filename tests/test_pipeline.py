@@ -113,12 +113,14 @@ def test_format_issue_r3():
     assert format_issue(v) == "- line 7: Renderer.drawString expects 4–6 arguments, got 3 (rule R3, Renderer.kt:514)"
 
 
-def test_cli_mock_and_deepseek_guard(tmp_path, capsys):
+def test_cli_mock_and_paid_backend_guards(tmp_path, capsys):
     cases = tmp_path / "cases.jsonl"
     cases.write_text(json.dumps(CASE) + "\n", encoding="utf-8")
     assert load_cases(cases)[0]["id"] == "event-02"
     assert estimate_calls(32, list(config.CONFIGS), 3) == (288, 288 + 32 * 3 * config.MAX_REPAIRS)
-    rc = main(["--config", "all", "--cases", str(cases), "--runs", "1", "--backend", "deepseek",
-               "--out", str(tmp_path / "res")])
-    assert rc == 2 and not (tmp_path / "res").exists()
-    assert "--yes" in capsys.readouterr().out
+    for backend in ("deepseek", "nanogpt"):
+        out_dir = tmp_path / f"res_{backend}"
+        rc = main(["--config", "all", "--cases", str(cases), "--runs", "1", "--backend", backend,
+                   "--out", str(out_dir)])
+        assert rc == 2 and not out_dir.exists()
+        assert "--yes" in capsys.readouterr().out

@@ -27,7 +27,7 @@ import evaluate  # noqa: E402
 from kbs import config, provenance  # noqa: E402
 from kbs.context import stale_cases  # noqa: E402
 from kbs.kb import KnowledgeBase  # noqa: E402
-from kbs.llm import DeepSeekBackend, MockBackend  # noqa: E402
+from kbs.llm import DeepSeekBackend, MockBackend, NanoGPTBackend  # noqa: E402
 from kbs.run import load_cases  # noqa: E402
 
 EXTRACTORS = ("extract_globals", "extract_methods", "extract_triggers", "build_migration")
@@ -80,8 +80,8 @@ def check_results(results: Path, kb) -> None:
     manifest = results / provenance.MANIFEST
     if manifest.exists():
         old = json.loads(manifest.read_text(encoding="utf-8"))["fingerprint"]
-        backend = (DeepSeekBackend(model=old["model"], base_url=old["base_url"])
-                   if old["backend"] == "deepseek" else MockBackend())
+        cls = {"deepseek": DeepSeekBackend, "nanogpt": NanoGPTBackend}.get(old["backend"])
+        backend = cls(model=old["model"], base_url=old["base_url"]) if cls else MockBackend()
         current = provenance.fingerprint(backend, config.TEST_CASES_DIR)
         changed = [k for k in current if current[k] != old.get(k)]
         report(not changed, f"{results}: dihasilkan oleh setup sekarang", f"beda: {changed}" if changed else "")

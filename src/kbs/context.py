@@ -20,10 +20,13 @@ CONTEXT_DIR = config.ROOT / "data" / "context"
 SYNONYMS: dict[str, tuple[str, ...]] = {
     # chat & pesan
     "chat": ("ChatLib", "chat"), "pesan": ("ChatLib", "chat", "TextComponent"), "kirim": ("ChatLib",),
+    "mengirim": ("ChatLib", "messagesent"),
     "warna": ("ChatLib",), "berwarna": ("ChatLib",), "aksi": ("ChatLib",), "actionbar": ("ChatLib", "actionbar"),
+    "hotbar": ("ChatLib", "TextComponent", "actionbar"),
     # tampilan / render
     "layar": ("Renderer", "renderoverlay"), "tampilkan": ("Renderer", "renderoverlay"),
-    "gambar": ("Renderer",), "render": ("Renderer", "Renderer3d"), "hud": ("Renderer", "renderoverlay"),
+    "gambar": ("Renderer",), "menggambar": ("Renderer",), "render": ("Renderer", "Renderer3d"),
+    "hud": ("Renderer", "renderoverlay"),
     "teks": ("Text", "Renderer", "TextComponent"), "tulisan": ("Text", "Renderer"),
     "kotak": ("Renderer",), "persegi": ("Renderer",), "dunia3d": ("Renderer3d",),
     # teks interaktif
@@ -33,22 +36,30 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
     "item": ("Player", "Item"), "barang": ("Player", "Item"), "dipegang": ("Player", "Item"),
     "inventori": ("Player", "Inventory"), "inventory": ("Player", "Inventory"),
     "entitas": ("World", "Entity"), "entity": ("World", "Entity"), "mob": ("World", "Entity"),
+    "makhluk": ("Entity",), "mati": ("entitydeath",), "damage": ("entitydamage",),
     "nyawa": ("Player",), "darah": ("Player",),
     # dunia / blok
     "blok": ("World", "Block", "playerinteract"), "block": ("World", "Block", "playerinteract"),
     "memukul": ("playerinteract",), "pukul": ("playerinteract",), "menghancurkan": ("playerinteract",),
-    "dunia": ("World",), "world": ("World",), "server": ("Server",),
+    "menyerang": ("playerinteract",),
+    "dunia": ("World", "worldload"), "world": ("World",), "server": ("Server",),
     # waktu
     "tick": ("tick",), "detik": ("step",), "jeda": ("step",), "berkala": ("step",),
     # lain-lain
     "perintah": ("command",), "command": ("command",), "tombol": ("KeyBind",), "keybind": ("KeyBind",),
     "suara": ("Sound",), "sound": ("Sound",), "scoreboard": ("Scoreboard",), "tablist": ("TabList",),
-    "file": ("FileLib",), "berkas": ("FileLib",), "gui": ("Gui", "guiopened"),
+    "file": ("FileLib",), "berkas": ("FileLib",), "gui": ("Gui", "guiopened"), "mouse": ("guimouseclick",),
+}
+
+PHRASE_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "dalam dunia": ("Renderer3d", "renderworld"),
 }
 
 
 def select_names(request: str, kb) -> list[str]:
-    tokens = set(re.findall(r"[a-z0-9]+", request.lower()))
+    raw_tokens = re.findall(r"[a-z0-9]+", request.lower())
+    tokens = set(raw_tokens)
+    normalized = " ".join(raw_tokens)
     names: set[str] = set()
     owners = {c.lower(): c for c in kb.class_names()}
     triggers = set(kb.trigger_names())
@@ -58,6 +69,9 @@ def select_names(request: str, kb) -> list[str]:
         if tok in triggers:
             names.add(tok)
         names.update(SYNONYMS.get(tok, ()))
+    for phrase, mapped in PHRASE_SYNONYMS.items():
+        if phrase in normalized:
+            names.update(mapped)
     return sorted(names, key=str.lower)
 
 

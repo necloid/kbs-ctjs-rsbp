@@ -12,8 +12,10 @@ CTJS_DIR = ROOT / "vendor" / "ctjs"
 KB_RULES = ROOT / "kb" / "rules.pl"
 
 # LLM
-LLM_PROVIDER = "deepseek"
-LLM_MODEL = "deepseek-v4.1-flash"  # TODO: pastikan nama model persis sesuai API penyedia
+LLM_PROVIDER = "nanogpt"
+LLM_MODEL = "deepseek/deepseek-v4.1-flash-1017"
+NANOGPT_BASE_URL = "https://nano-gpt.com/api/v1"
+MAX_TOKENS = 4096
 TEMPERATURE = 0.0
 RUNS_PER_CASE = 3
 MAX_REPAIRS = 2
